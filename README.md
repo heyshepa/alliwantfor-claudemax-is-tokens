@@ -35,7 +35,7 @@ Avec Docker, préfixer par `docker compose exec web` (ex. `docker compose exec w
 4. Ouvrir une PR avec un titre du type `feat: page panier`
 5. Vérifier la preview Vercel, puis « Squash and merge »
 
-Conventions de code : voir [AGENTS.md](AGENTS.md).
+Conventions de code : voir [AGENTS.md](AGENTS.md). Pourquoi le projet est configuré ainsi : voir [SETUP.md](SETUP.md).
 
 ## Éditeur
 
