@@ -7,6 +7,12 @@ Projet de hackathon d'une journée : privilégier du code simple qui marche, liv
 
 - Vite + React 19 + TypeScript (`strict`), sans backend.
 - Style : Tailwind CSS v4 uniquement (pas de fichiers `.css` par composant, pas de CSS-in-JS).
+- Couleurs : palette de Noël définie dans `src/index.css` (`christmas-red`, `christmas-green`,
+  `christmas-gold`, `christmas-snow`, `christmas-night`), utilisable en classes Tailwind
+  (`bg-christmas-red`, `text-christmas-green`...). Les composants shadcn l'utilisent déjà via
+  `primary` (rouge) et `ring` (or). Texte blanc sur red ou green, texte `christmas-night` sur gold
+  ou snow. Préférer ces tokens aux couleurs en dur (`#hex`) ou aux couleurs Tailwind par défaut
+  (`bg-red-600`), pour garder un rendu cohérent.
 - Composants : shadcn/ui dans `src/components/ui/`. Ajouter un composant : `npx shadcn@latest add <nom>`.
 - Icônes : `lucide-react`.
 - Routage : React Router (mode librairie), routes déclarées dans `src/router.tsx`.
