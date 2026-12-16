@@ -1,0 +1,25 @@
+# Serveur de dev Vite avec hot reload : `docker compose up`, puis http://localhost:5173
+#
+# Choix non évidents :
+# - Image `-slim` (Debian, glibc) et pas `-alpine` (musl) : les binaires natifs installés dans
+#   node_modules (esbuild, rollup, oxlint...) restent utilisables sur l'hôte Linux, donc VS Code
+#   voit les types et `npm run build` marche aussi hors conteneur.
+# - Tout le dossier est monté, node_modules compris, pour que l'éditeur de l'hôte ait l'autocomplétion.
+# - `user: node` (uid 1000) : les fichiers créés (node_modules, package-lock.json) appartiennent à
+#   l'utilisateur de l'hôte au lieu de root. Si `id -u` ne renvoie pas 1000 chez vous, utilisez
+#   `npm run dev` en local.
+# - Pas de polling : sous Linux, inotify traverse le bind mount, le HMR est instantané.
+services:
+  web:
+    image: node:26-slim
+    user: node
+    working_dir: /app
+    volumes:
+      - .:/app
+    ports:
+      - '5173:5173'
+    environment:
+      # Cache npm dans le projet (ignoré par Git) : `npm install` reste rapide entre deux `up`.
+      npm_config_cache: /app/.npm-cache
+    command: sh -c "npm install && npm run dev"
+    init: true
