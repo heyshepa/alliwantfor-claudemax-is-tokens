@@ -1,0 +1,11 @@
+# Fins de ligne LF pour tout le monde, y compris sous Windows (évite des diffs sur des fichiers entiers).
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.woff binary
+*.woff2 binary
