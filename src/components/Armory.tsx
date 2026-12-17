@@ -12,9 +12,12 @@ import {
   Minus,
   Rabbit,
   Search,
+  Volume2,
+  VolumeX,
   X,
   Zap,
 } from 'lucide-react'
+import { setMuted, useMuted } from '@/lib/sounds'
 import { BASES, type Kind, type Secret, type Weapon } from '@/lib/weapons'
 import { WeaponGlyph } from '@/components/WeaponGlyph'
 import { cn } from '@/lib/utils'
@@ -50,6 +53,7 @@ export function Armory({
   alive,
   kills,
 }: Props) {
+  const muted = useMuted()
   const [q, setQ] = useState('')
   const [base, setBase] = useState<string | null>(null)
   const list = useMemo(() => {
@@ -91,6 +95,16 @@ export function Armory({
         <span className="text-xs text-christmas-snow/70 tabular-nums">
           {alive} en vie · {kills} abattus
         </span>
+        <button
+          type="button"
+          onClick={() => setMuted(!muted)}
+          aria-label={muted ? 'Remettre le son' : 'Couper le son'}
+          aria-pressed={muted}
+          title={muted ? 'Remettre le son' : 'Couper le son'}
+          className="grid size-7 place-items-center text-christmas-snow/80 hover:text-christmas-gold"
+        >
+          {muted ? <VolumeX className="size-4" /> : <Volume2 className="size-4" />}
+        </button>
         <button
           type="button"
           onClick={() => onOpen(false)}
