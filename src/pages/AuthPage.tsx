@@ -77,7 +77,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
 
   return (
     <div className="mx-auto max-w-md animate-rise pt-2">
-      {isLogin && <PeekingSanta />}
+      <PeekingSanta />
       <h1 className="mb-2 retro-title text-3xl font-black sm:text-4xl">
         {isLogin ? 'Connexion' : 'Inscription'}
       </h1>
@@ -166,9 +166,9 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   )
 }
 
-// Le père Noël qui passe la tête par les bords de l'écran de connexion (mode Noël seulement) :
-// il entre par un bord tiré au hasard, attend un instant, fait la « sneak dance » de Minecraft
-// (s'accroupir et se relever en boucle), puis repart par où il est venu.
+// Le père Noël qui passe la tête par les bords des écrans de connexion et d'inscription (mode
+// Noël seulement) : il entre par un bord tiré au hasard, attend un instant, fait la « sneak dance »
+// de Minecraft (s'accroupir et se relever en boucle), puis repart par où il est venu.
 // Photo détourée fournie par l'équipe (public/connexion/pere-noel.webp).
 type Edge = 'left' | 'right' | 'bottom' | 'top'
 const EDGES: Edge[] = ['left', 'right', 'bottom', 'top']
