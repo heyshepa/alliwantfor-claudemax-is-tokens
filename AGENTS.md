@@ -5,7 +5,9 @@ Projet de hackathon d'une journée : privilégier du code simple qui marche, liv
 
 ## Stack
 
-- Vite + React 19 + TypeScript (`strict`), sans backend.
+- Front : Vite + React 19 + TypeScript (`strict`).
+- API : Node + Express + SQLite intégré à Node (`node:sqlite`), dans `server/` (JavaScript).
+  Routes et règles métier : voir la section API du [README](README.md).
 - Style : Tailwind CSS v4 uniquement (pas de fichiers `.css` par composant, pas de CSS-in-JS).
 - Couleurs : palette de Noël définie dans `src/index.css` (`christmas-red`, `christmas-green`,
   `christmas-gold`, `christmas-snow`, `christmas-night`), utilisable en classes Tailwind
@@ -16,7 +18,11 @@ Projet de hackathon d'une journée : privilégier du code simple qui marche, liv
 - Composants : shadcn/ui dans `src/components/ui/`. Ajouter un composant : `npx shadcn@latest add <nom>`.
 - Icônes : `lucide-react`.
 - Routage : React Router (mode librairie), routes déclarées dans `src/router.tsx`.
-- Données : `localStorage` pour la persistance, données factices en JSON dans `src/data/`.
+- Données : tout passe par l'API, via `src/lib/api.ts`. Pas de `localStorage` pour les données
+  métier (familles, membres, énigmes) : il ne sert qu'aux préférences d'affichage.
+- Anti-triche (contrainte du sujet) : le résultat du tirage, le destinataire d'un père Noël et les
+  solutions d'énigmes ne quittent jamais le serveur tant que l'énigme n'est pas résolue. Toute
+  logique qui les manipule va dans `server/`, jamais dans `src/`.
 - Pas de nouvelle dépendance sans accord de l'équipe.
 
 ## Arborescence
@@ -25,13 +31,16 @@ Projet de hackathon d'une journée : privilégier du code simple qui marche, liv
 - `src/components/` : composants partagés entre plusieurs pages.
 - `src/components/ui/` : composants shadcn générés, à ne pas réécrire à la main.
 - `src/lib/` : fonctions utilitaires sans JSX.
-- `src/data/` : données factices.
+- `server/` : l'API. `server/index.js` (routes), `db.js` (schéma), `draw.js` (tirage),
+  `riddles.js` (énigmes), `seed.js` (données de démo).
 - Imports internes avec l'alias `@/` (ex. `import { Button } from '@/components/ui/button'`).
 
 ## Commandes
 
-- Lancer : `docker compose up` (ou `npm run dev`), puis http://localhost:5173
-- Vérifier avant une PR : `npm run build` (types + build, c'est ce que Vercel exécute)
+- Lancer : `docker compose up` (front et API), puis http://localhost:5173. Sans Docker :
+  `npm run dev` et `npm run dev:api` dans deux terminaux.
+- Données de démo : `npm run seed` (`npm run seed -- --reset` pour repartir d'une base vide).
+- Vérifier avant une PR : `npm run build` (types + build, c'est ce que la CI GitHub exécute)
 - Lint (non bloquant) : `npm run lint`
 - Formater : `npm run format`
 
