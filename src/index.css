@@ -177,6 +177,80 @@
   --animate-seal-shine: seal-shine 0.9s var(--ease-out-quint);
   --animate-bone: bone 0.9s var(--ease-out-quint) forwards;
   --animate-dog-in: dog-in 0.5s var(--ease-out-quint) both;
+  --animate-launcher-santa-idle: launcher-santa-idle 1.2s ease-in-out infinite alternate;
+  --animate-launcher-santa-flight: launcher-santa-flight 1s linear infinite;
+  --animate-launcher-santa-hit: launcher-santa-hit 0.65s ease-in forwards;
+  --animate-launcher-fouettard-idle: launcher-fouettard-idle 0.7s ease-in-out infinite;
+  --animate-launcher-fouettard-flight: launcher-fouettard-flight 0.55s ease-in-out infinite;
+  --animate-launcher-fouettard-hit: launcher-fouettard-hit 0.7s ease-in forwards;
+  --animate-launcher-fouettard-aura: launcher-fouettard-aura 0.5s ease-in-out infinite alternate;
+
+  @keyframes launcher-santa-idle {
+    from {
+      transform: translateY(0) rotate(-5deg);
+    }
+    to {
+      transform: translateY(-7px) rotate(5deg);
+    }
+  }
+  @keyframes launcher-santa-flight {
+    from {
+      transform: rotate(0deg);
+    }
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  @keyframes launcher-santa-hit {
+    to {
+      transform: translateY(75px) rotate(30deg) scale(0.2);
+      opacity: 0;
+    }
+  }
+  @keyframes launcher-fouettard-idle {
+    0%,
+    100% {
+      transform: translate(0, 0) rotate(-4deg);
+    }
+    25% {
+      transform: translate(-3px, -5px) rotate(2deg);
+    }
+    50% {
+      transform: translate(2px, -9px) rotate(-3deg);
+    }
+    75% {
+      transform: translate(-2px, -4px) rotate(4deg);
+    }
+  }
+  @keyframes launcher-fouettard-flight {
+    0%,
+    100% {
+      transform: translateY(0) rotate(-18deg) scale(1);
+    }
+    50% {
+      transform: translateY(-7px) rotate(18deg) scale(1.12);
+    }
+  }
+  @keyframes launcher-fouettard-hit {
+    40% {
+      transform: scale(1.3) rotate(-22deg);
+      opacity: 1;
+    }
+    to {
+      transform: translateY(75px) rotate(-60deg) scale(0.1);
+      opacity: 0;
+    }
+  }
+  @keyframes launcher-fouettard-aura {
+    from {
+      transform: scale(0.8);
+      opacity: 0.2;
+    }
+    to {
+      transform: scale(1.25);
+      opacity: 0.55;
+    }
+  }
 
   @keyframes rise {
     from {

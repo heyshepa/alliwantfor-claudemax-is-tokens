@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { useHellMode } from '@/lib/hellMode'
 
-const TARGET = { left: 398, right: 502, y: 210 }
+const TARGET = { left: 370, right: 530, y: 210 }
 const GRAVITY = 500
 const RECORD_KEY = 'sss:chimney-record'
 const MIN_POWER = 25
@@ -154,7 +154,12 @@ export function LauncherGame({ onClose }: { onClose: () => void }) {
   }
 
   const onPointerDown = (event: PointerEvent<SVGSVGElement>) => {
-    if (phase !== 'aim' || event.button !== 0 || activePointer.current !== null) return
+    if (event.button !== 0) return
+    if (phase === 'hit' || phase === 'miss') {
+      retry()
+      return
+    }
+    if (phase !== 'aim' || activePointer.current !== null) return
     updateAim(event)
     event.currentTarget.setPointerCapture(event.pointerId)
     activePointer.current = event.pointerId
@@ -192,14 +197,14 @@ export function LauncherGame({ onClose }: { onClose: () => void }) {
   const position = flight && phase !== 'aim' ? flight : start
   const resultText =
     phase === 'hit'
-      ? 'Dans la cheminée ! Série +1.'
+      ? 'Dans la cheminée ! Clique pour rejouer.'
       : phase === 'miss'
-        ? 'Raté ! La série repart à zéro.'
+        ? 'Raté ! Clique pour rejouer.'
         : phase === 'flying'
-          ? 'En vol…'
+          ? ''
           : charging
-            ? 'Garde le clic enfoncé, puis relâche pour tirer !'
-            : 'Vise à la souris. Maintiens le clic pour charger.'
+            ? 'Relâche pour tirer'
+            : 'Vise · Maintiens · Relâche'
   const aimX = start.x + Math.cos((angle * Math.PI) / 180) * 90
   const aimY = start.y - Math.sin((angle * Math.PI) / 180) * 90
 
@@ -212,15 +217,12 @@ export function LauncherGame({ onClose }: { onClose: () => void }) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="launcher-title"
-        className="mx-auto w-full max-w-5xl border-4 border-christmas-gold bg-christmas-snow p-2 text-christmas-night shadow-[8px_8px_0_var(--color-christmas-red)] sm:p-4"
+        className="mx-auto w-full max-w-5xl border-4 border-christmas-gold bg-christmas-snow p-2 text-christmas-night shadow-[8px_8px_0_var(--color-christmas-red)]"
       >
-        <header className="mb-2 flex items-start justify-between gap-2">
-          <div>
-            <h2 id="launcher-title" className="retro-title-card text-2xl font-black sm:text-4xl">
-              {hell ? 'Lance le Père Fouettard !' : 'Lance le Père Noël !'}
-            </h2>
-            <p className="text-sm font-bold">Vise, maintiens le clic, relâche !</p>
-          </div>
+        <header className="mb-2 flex items-center justify-between gap-2">
+          <h2 id="launcher-title" className="retro-title-card text-xl font-black sm:text-3xl">
+            {hell ? 'Lance le Père Fouettard !' : 'Lance le Père Noël !'}
+          </h2>
           <button
             ref={closeButton}
             type="button"
@@ -232,125 +234,157 @@ export function LauncherGame({ onClose }: { onClose: () => void }) {
           </button>
         </header>
 
-        <div className="mb-2 flex flex-wrap gap-x-5 gap-y-1 font-mono text-sm font-black uppercase sm:text-base">
-          <span>Tir : {shots}</span>
-          <span>Série : {streak}</span>
-          <span className="text-christmas-red">Record : {record}</span>
-        </div>
-
-        <svg
-          viewBox="0 0 900 450"
-          className="block aspect-2/1 w-full cursor-crosshair touch-none border-4 border-christmas-night bg-christmas-night"
-          role="img"
-          aria-label={`${hell ? 'Le Père Fouettard' : 'Le Père Noël'} doit atterrir dans la cheminée au centre du toit`}
-          onPointerMove={(event) => {
-            if (phase === 'aim' && activePointer.current === null) updateAim(event)
-          }}
-          onPointerDown={onPointerDown}
-          onPointerUp={onPointerUp}
-          onPointerCancel={(event) => {
-            if (activePointer.current === event.pointerId) stopCharging()
-          }}
-          onLostPointerCapture={(event) => {
-            if (activePointer.current === event.pointerId) stopCharging()
-          }}
-        >
-          <image
-            data-decor
-            href="/cheminee/toit.webp"
-            width="900"
-            height="450"
-            preserveAspectRatio="xMidYMid slice"
-          />
-          <ellipse
-            cx="450"
-            cy="210"
-            rx="80"
-            ry="13"
-            fill="var(--color-christmas-night)"
-            fillOpacity="0.7"
-            stroke="var(--color-christmas-gold)"
-            strokeWidth="4"
-            strokeDasharray="9 5"
-          />
-          <circle
-            cx={start.x}
-            cy={start.y}
-            r="25"
-            fill="var(--color-christmas-green)"
-            stroke="var(--color-christmas-gold)"
-            strokeWidth="5"
-          />
-          {phase !== 'flying' && (
-            <line
-              x1={start.x}
-              y1={start.y}
-              x2={aimX}
-              y2={aimY}
-              stroke="var(--color-christmas-gold)"
-              strokeWidth="8"
-              strokeLinecap="square"
-            />
-          )}
-          {flight && flight.trail.length > 1 && (
-            <polyline
-              points={flight.trail.map((point) => `${point.x},${point.y}`).join(' ')}
-              fill="none"
-              stroke="var(--color-christmas-gold)"
-              strokeWidth="4"
-              strokeDasharray="4 9"
-              strokeLinecap="round"
-            />
-          )}
-          {phase === 'hit' ? (
-            <text
-              x="450"
-              y="178"
-              textAnchor="middle"
-              fill="var(--color-christmas-gold)"
-              stroke="var(--color-christmas-night)"
-              strokeWidth="4"
-              paintOrder="stroke"
-              fontSize="50"
-            >
-              ★
-            </text>
-          ) : (
+        <div className="relative">
+          <svg
+            viewBox="0 0 900 450"
+            className="block aspect-2/1 w-full cursor-crosshair touch-none border-4 border-christmas-night bg-christmas-night"
+            role="img"
+            aria-label={`${hell ? 'Le Père Fouettard' : 'Le Père Noël'} doit atterrir dans la cheminée au centre du toit`}
+            onPointerMove={(event) => {
+              if (phase === 'aim' && activePointer.current === null) updateAim(event)
+            }}
+            onPointerDown={onPointerDown}
+            onPointerUp={onPointerUp}
+            onPointerCancel={(event) => {
+              if (activePointer.current === event.pointerId) stopCharging()
+            }}
+            onLostPointerCapture={(event) => {
+              if (activePointer.current === event.pointerId) stopCharging()
+            }}
+          >
             <image
-              href={
-                hell
-                  ? '/peres-noel/roles-noel/pere-fouettard/pere-fouettard-transparent.png'
-                  : '/cheminee/santa-saut.webp'
-              }
-              x={position.x - 25}
-              y={position.y - 78}
-              width="50"
-              height="78"
+              data-decor
+              href="/cheminee/toit.webp"
+              width="900"
+              height="450"
+              preserveAspectRatio="xMidYMid slice"
             />
-          )}
-        </svg>
+            <ellipse
+              cx="450"
+              cy={TARGET.y}
+              rx={(TARGET.right - TARGET.left) / 2}
+              ry="13"
+              fill="var(--color-christmas-night)"
+              fillOpacity="0.7"
+              stroke="var(--color-christmas-gold)"
+              strokeWidth="4"
+              strokeDasharray="9 5"
+            />
+            {phase === 'aim' && (
+              <circle
+                cx={start.x}
+                cy={start.y}
+                r={charging ? 29 : 25}
+                fill={hell ? 'var(--color-christmas-red)' : 'var(--color-christmas-green)'}
+                stroke="var(--color-christmas-gold)"
+                strokeWidth="5"
+              />
+            )}
+            {phase === 'aim' && (
+              <line
+                x1={start.x}
+                y1={start.y}
+                x2={aimX}
+                y2={aimY}
+                stroke="var(--color-christmas-gold)"
+                strokeWidth={charging ? 11 : 8}
+                strokeLinecap="square"
+              />
+            )}
+            {flight && flight.trail.length > 1 && (
+              <polyline
+                points={flight.trail.map((point) => `${point.x},${point.y}`).join(' ')}
+                fill="none"
+                stroke={hell ? 'var(--color-christmas-red)' : 'var(--color-christmas-gold)'}
+                strokeWidth="4"
+                strokeDasharray="4 9"
+                strokeLinecap="round"
+              />
+            )}
+            {phase === 'hit' && (
+              <text
+                x="450"
+                y="178"
+                textAnchor="middle"
+                fill={hell ? 'var(--color-christmas-red)' : 'var(--color-christmas-gold)'}
+                stroke="var(--color-christmas-night)"
+                strokeWidth="4"
+                paintOrder="stroke"
+                fontSize="50"
+              >
+                {hell ? '✹' : '★'}
+              </text>
+            )}
+            <g transform={`translate(${position.x} ${position.y})`}>
+              {hell && phase !== 'hit' && (
+                <ellipse
+                  cx="0"
+                  cy="-39"
+                  rx="32"
+                  ry="47"
+                  fill="var(--color-christmas-red)"
+                  opacity="0.35"
+                  className="animate-launcher-fouettard-aura motion-reduce:animate-none"
+                />
+              )}
+              <g
+                className={`origin-center [transform-box:fill-box] motion-reduce:animate-none ${
+                  hell
+                    ? phase === 'aim'
+                      ? 'animate-launcher-fouettard-idle'
+                      : phase === 'hit'
+                        ? 'animate-launcher-fouettard-hit'
+                        : 'animate-launcher-fouettard-flight'
+                    : phase === 'aim'
+                      ? 'animate-launcher-santa-idle'
+                      : phase === 'hit'
+                        ? 'animate-launcher-santa-hit'
+                        : 'animate-launcher-santa-flight'
+                }`}
+              >
+                <image
+                  href={
+                    hell
+                      ? '/peres-noel/roles-noel/pere-fouettard/pere-fouettard-transparent.png'
+                      : '/cheminee/santa-saut.webp'
+                  }
+                  x="-25"
+                  y="-78"
+                  width="50"
+                  height="78"
+                />
+              </g>
+            </g>
+          </svg>
 
-        <p
-          role="status"
-          aria-live="polite"
-          className="my-2 border-2 border-christmas-night bg-christmas-gold px-2 py-1 font-mono font-black uppercase"
-        >
-          {resultText}
-        </p>
-        <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-          <span className="font-mono text-sm font-bold uppercase">Angle : {angle}°</span>
-          <label className="grid gap-1 font-mono text-sm font-bold uppercase">
-            <span>Puissance : {power} %</span>
-            <progress value={power} max="100" className="h-5 w-full accent-christmas-red" />
-          </label>
-          {(phase === 'hit' || phase === 'miss') && (
-            <button
-              type="button"
-              onClick={retry}
-              className="min-h-10 border-2 border-christmas-night bg-christmas-red px-5 font-mono font-black text-white uppercase shadow-[4px_4px_0_var(--color-christmas-gold)]"
+          <div className="pointer-events-none absolute top-2 left-2 border-2 border-christmas-gold bg-christmas-night/90 px-2 py-1 font-mono text-[10px] font-black text-christmas-snow uppercase sm:text-sm">
+            Tir {shots} · Série {streak} · Record {record}
+          </div>
+          {phase === 'aim' && (
+            <div className="pointer-events-none absolute bottom-2 left-2 border-2 border-christmas-gold bg-christmas-night/90 px-2 py-1 font-mono text-[10px] font-black text-christmas-snow uppercase sm:text-sm">
+              <span>
+                ∠ {angle}° · {power} %
+              </span>
+              <progress
+                value={power}
+                max="100"
+                aria-label="Puissance"
+                className="mt-1 block h-2 w-24 accent-christmas-red sm:w-40"
+              />
+            </div>
+          )}
+          {phase !== 'flying' && (
+            <p
+              role="status"
+              aria-live="polite"
+              className={`pointer-events-none absolute right-2 bottom-2 max-w-[48%] border-2 border-christmas-gold px-2 py-1 text-center font-mono text-[10px] font-black uppercase sm:text-sm ${
+                phase === 'aim'
+                  ? 'bg-christmas-night/90 text-christmas-snow'
+                  : 'bg-christmas-gold text-christmas-night'
+              }`}
             >
-              Retenter !
-            </button>
+              {resultText}
+            </p>
           )}
         </div>
       </section>
