@@ -1,11 +1,12 @@
-// Le lapin de Pâques clandestin (chaussette cachée).
-// Le père Noël trouve dommage que les « easter eggs » portent le nom d'une autre fête : alors,
-// de temps en temps, un lapin de Pâques s'infiltre sur le site. Il sort d'un trou, sautille en
-// bas de l'écran, creuse d'autres trous et y replonge. On peut l'attraper à la souris (ou au
-// doigt) et le balancer : contre un bord, assez fort, il éclate. En 2D, et seulement si on le
-// cherche.
+// Les lapins de Pâques clandestins (chaussette cachée).
+// Le père Noël trouve dommage que les « easter eggs » portent le nom d'une autre fête : alors des
+// lapins de Pâques s'infiltrent sur le site. Chacun sort d'un trou, sautille en bas de l'écran,
+// creuse d'autres trous et y replonge. On peut l'attraper à la souris (ou au doigt) et le
+// balancer : contre un bord, assez fort, il éclate. En 2D.
 //
-// Apparition : en tapant « lapin » n'importe où, ou par surprise une fois de temps en temps.
+// Invasion : un lapin arrive toutes les 30 secondes, et chaque lapin laissé en vie se reproduit
+// toutes les 20 secondes. Si on ne les tue pas, ils se multiplient (jusqu'à MAX à l'écran, pour
+// que la page reste utilisable). Taper « lapin » en fait venir un tout de suite.
 // Images : bandes de 6 poses (public/lapin/*.webp), faites dans ChatGPT puis découpées au même
 // cadre (pieds sur la même ligne, même échelle), comme la mascotte de Design Création.
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -27,25 +28,187 @@ const LOOK: Record<Anim, { strip: 'hop' | 'dig'; ms?: number; frame?: number; cl
 const G = 2600 // gravité, px/s²
 const SPLAT_SPEED = 950 // vitesse d'impact à partir de laquelle il éclate, px/s
 const HOP_SPEED = 150 // px/s en sautillant
-const SURPRISE_CHANCE = 0.3 // par page vue, au bout d'un moment
+const ARRIVAL_MS = 30_000 // un nouveau lapin toutes les 30 s
+const BREED_MS = 20_000 // chaque lapin vivant fait un petit toutes les 20 s
+const MAX = 80 // lapins à l'écran au plus, sinon la page devient injouable
 const sizeFor = () => (window.innerWidth < 640 ? 58 : 74) // largeur du cadre, en px
 const rand = (a: number, b: number) => a + Math.random() * (b - a)
 
-type Hole = { id: number; x: number; w: number; born: number }
+type Hole = { id: number; x: number; w: number }
 type Drop = { x: number; y: number; vx: number; vy: number; r: number }
 type Phase = 'out' | 'hole-in' | 'hole-out' | 'walk' | 'dig' | 'held' | 'fly' | 'dead'
 
+/** Ce que le gestionnaire prête à chaque lapin : le sang partagé et les événements. */
+type Ctx = {
+  stain: (x: number, y: number, r: number) => void
+  splash: (drops: Drop[]) => void
+  breed: () => void
+  killed: () => void
+  gone: (id: number) => void
+}
+
+/** Le gestionnaire : arrivées, reproduction, sang et taches communs à tous les lapins. */
 export function Bunny() {
   const toast = useToast()
-  const [on, setOn] = useState(false)
-  const onRef = useRef(false)
+  const [ids, setIds] = useState<number[]>([])
+  const count = useRef(0)
+  const lastId = useRef(0)
+  const kills = useRef(0)
+  const said = useRef({ breed: false, max: false, kill: 0 })
+  const canvas = useRef<HTMLCanvasElement>(null) // taches : restent, puis pâlissent
+  const fxCanvas = useRef<HTMLCanvasElement>(null) // gouttes en vol : redessinées à chaque image
+  const drops = useRef<Drop[]>([])
+
+  const spawn = useCallback(() => {
+    if (count.current >= MAX) {
+      if (!said.current.max) {
+        said.current.max = true
+        toast(`${MAX} lapins de Pâques. L'invasion est complète : il faut en balancer.`)
+      }
+      return false
+    }
+    count.current++
+    const id = ++lastId.current
+    setIds((l) => [...l, id])
+    return true
+  }, [toast])
+
+  const ctx = useRef<Ctx>(null!)
+  ctx.current = {
+    stain: (x, y, r) => {
+      const c = canvas.current?.getContext('2d')
+      if (!c) return
+      c.fillStyle = 'oklch(0.42 0.17 25 / 0.9)'
+      c.beginPath()
+      c.ellipse(x, y, r * rand(0.8, 1.4), r * rand(0.6, 1), rand(0, Math.PI), 0, Math.PI * 2)
+      c.fill()
+    },
+    splash: (list) => drops.current.push(...list),
+    breed: () => {
+      if (spawn() && !said.current.breed) {
+        said.current.breed = true
+        toast('Le lapin a fait des petits. Balance-les avant qu’ils envahissent le site.')
+      }
+    },
+    killed: () => {
+      kills.current++
+      const now = Date.now()
+      // un message de temps en temps, pas un par lapin
+      if (now - said.current.kill > 2500) {
+        said.current.kill = now
+        toast(
+          kills.current === 1
+            ? 'Un lapin de Pâques de moins. Ici, les œufs, ce sont des chaussettes.'
+            : `${kills.current} lapins de Pâques balancés. Il en reste ${count.current - 1}.`,
+        )
+      }
+    },
+    gone: (id) => {
+      count.current--
+      setIds((l) => l.filter((i) => i !== id))
+    },
+  }
+
+  // Arrivées : toutes les 30 s, et tout de suite avec « lapin ».
+  useEffect(() => {
+    const now = () => spawn()
+    window.addEventListener('santa:bunny', now)
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
+    const every = reduce ? undefined : setInterval(now, ARRIVAL_MS)
+    return () => {
+      window.removeEventListener('santa:bunny', now)
+      clearInterval(every)
+    }
+  }, [spawn])
+
+  // Sang : gouttes en vol, taches qui pâlissent peu à peu.
+  useEffect(() => {
+    const cv = canvas.current!
+    const c = cv.getContext('2d')!
+    const fx = fxCanvas.current!
+    const f = fx.getContext('2d')!
+    const dpr = Math.min(2, window.devicePixelRatio || 1)
+    const fit = () => {
+      for (const [el, g] of [
+        [cv, c],
+        [fx, f],
+      ] as const) {
+        el.width = window.innerWidth * dpr
+        el.height = window.innerHeight * dpr
+        g.setTransform(dpr, 0, 0, dpr, 0, 0)
+      }
+    }
+    fit()
+    window.addEventListener('resize', fit)
+    const fade = setInterval(() => {
+      c.globalCompositeOperation = 'destination-out'
+      c.fillStyle = 'rgba(0,0,0,0.04)'
+      c.fillRect(0, 0, cv.width, cv.height)
+      c.globalCompositeOperation = 'source-over'
+    }, 400)
+    let raf = 0
+    let last = performance.now()
+    const tick = (t: number) => {
+      const dt = Math.min(0.04, (t - last) / 1000)
+      last = t
+      const W = window.innerWidth
+      const H = window.innerHeight
+      const ds = drops.current
+      if (ds.length || fx.dataset.dirty) {
+        f.clearRect(0, 0, W, H)
+        fx.dataset.dirty = ds.length ? '1' : ''
+      }
+      for (let i = ds.length - 1; i >= 0; i--) {
+        const d = ds[i]
+        d.vy += G * 0.6 * dt
+        d.x += d.vx * dt
+        d.y += d.vy * dt
+        if (d.y > H - 2 || d.x < 0 || d.x > W) {
+          ctx.current.stain(Math.max(0, Math.min(W, d.x)), Math.min(H - 2, d.y), d.r * 1.6)
+          ds.splice(i, 1)
+        } else {
+          f.fillStyle = 'oklch(0.48 0.19 25)'
+          f.beginPath()
+          f.arc(d.x, d.y, d.r, 0, Math.PI * 2)
+          f.fill()
+        }
+      }
+      raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => {
+      cancelAnimationFrame(raf)
+      clearInterval(fade)
+      window.removeEventListener('resize', fit)
+    }
+  }, [])
+
+  return (
+    <>
+      <canvas
+        ref={canvas}
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-[60]"
+      />
+      <canvas
+        ref={fxCanvas}
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-[60]"
+      />
+      {ids.map((id) => (
+        <OneBunny key={id} id={id} ctx={ctx} />
+      ))}
+    </>
+  )
+}
+
+/** Un lapin : sort d'un trou, se promène, creuse, se reproduit ; on peut l'attraper et le lancer. */
+function OneBunny({ id, ctx }: { id: number; ctx: React.RefObject<Ctx> }) {
   const [anim, setAnim] = useState<Anim>('idle')
   const [dir, setDir] = useState<1 | -1>(1)
   const [holes, setHoles] = useState<Hole[]>([])
   const [fade, setFade] = useState(false)
   const el = useRef<HTMLDivElement>(null)
-  const canvas = useRef<HTMLCanvasElement>(null) // taches : restent
-  const fxCanvas = useRef<HTMLCanvasElement>(null) // gouttes en vol : redessinées à chaque image
   // état physique, hors React pour tourner à 60 i/s
   const s = useRef({
     x: 0, // centre des pieds, px depuis la gauche
@@ -56,21 +219,22 @@ export function Bunny() {
     sink: 0, // 0..1 : enfoncé dans son trou
     phase: 'out' as Phase,
     target: 0,
-    until: 0,
-    grab: { dx: 0, dy: 0 },
     trail: [] as { x: number; y: number; t: number }[],
     size: 74,
   })
-  const drops = useRef<Drop[]>([])
   const holeId = useRef(0)
   const timers = useRef<ReturnType<typeof setTimeout>[]>([])
   const later = (fn: () => void, ms: number) => timers.current.push(setTimeout(fn, ms))
+  const dirRef = useRef<1 | -1>(1)
+  useEffect(() => {
+    dirRef.current = dir
+  }, [dir])
 
   const play = useCallback((a: Anim) => setAnim(a), [])
   const digHole = useCallback((x: number) => {
-    const id = ++holeId.current
-    setHoles((h) => [...h.slice(-5), { id, x, w: s.current.size * 0.9, born: Date.now() }])
-    later(() => setHoles((h) => h.filter((o) => o.id !== id)), 14000)
+    const hid = ++holeId.current
+    setHoles((h) => [...h.slice(-3), { id: hid, x, w: s.current.size * 0.9 }])
+    later(() => setHoles((h) => h.filter((o) => o.id !== hid)), 14000)
   }, [])
 
   /** Sort d'un trou tout neuf à un endroit au hasard. */
@@ -108,61 +272,28 @@ export function Bunny() {
     st.phase = 'walk'
     play('hop')
   }, [digHole, play])
-  const dirRef = useRef<1 | -1>(1)
-  useEffect(() => {
-    dirRef.current = dir
-  }, [dir])
 
-  // Déclencheurs : événement « santa:bunny » (le mot « lapin »), ou surprise.
+  // Arrivée, puis reproduction tant qu'il est en vie (et pas dans la main ou en l'air).
   useEffect(() => {
-    const start = () => {
-      // déjà là (ou en train d'éclater) : on ne relance pas
-      if (s.current.phase !== 'out' && onRef.current) return
-      onRef.current = true
-      setFade(false)
-      setOn(true)
-      later(emerge, 30)
-    }
-    window.addEventListener('santa:bunny', start)
-    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
-    const surprise =
-      !reduce && Math.random() < SURPRISE_CHANCE ? setTimeout(start, rand(35000, 80000)) : undefined
+    later(emerge, 30)
+    const breed = setInterval(
+      () => {
+        const p = s.current.phase
+        if (p !== 'dead' && p !== 'held' && p !== 'fly') ctx.current.breed()
+      },
+      BREED_MS + rand(-3000, 3000),
+    )
     return () => {
-      window.removeEventListener('santa:bunny', start)
-      clearTimeout(surprise)
+      clearInterval(breed)
+      // eslint-disable-next-line react-hooks/exhaustive-deps -- le tableau change après une prise en main
+      timers.current.forEach(clearTimeout)
     }
-  }, [emerge])
+  }, [emerge, ctx])
 
-  useEffect(() => () => timers.current.forEach(clearTimeout), [])
-
-  // Boucle d'animation : déplacement, physique du lancer, gouttes de sang.
+  // Boucle d'animation : déplacement et physique du lancer.
   useEffect(() => {
-    if (!on) return
     let raf = 0
     let last = performance.now()
-    const cv = canvas.current!
-    const ctx = cv.getContext('2d')!
-    const fx = fxCanvas.current!
-    const fctx = fx.getContext('2d')!
-    const dpr = Math.min(2, window.devicePixelRatio || 1)
-    const fit = () => {
-      cv.width = window.innerWidth * dpr
-      cv.height = window.innerHeight * dpr
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-      fx.width = cv.width
-      fx.height = cv.height
-      fctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-    }
-    fit()
-    window.addEventListener('resize', fit)
-
-    const stain = (x: number, y: number, r: number) => {
-      ctx.fillStyle = 'oklch(0.42 0.17 25 / 0.9)'
-      ctx.beginPath()
-      ctx.ellipse(x, y, r * rand(0.8, 1.4), r * rand(0.6, 1), rand(0, Math.PI), 0, Math.PI * 2)
-      ctx.fill()
-    }
-
     const tick = (now: number) => {
       const dt = Math.min(0.04, (now - last) / 1000)
       last = now
@@ -236,12 +367,14 @@ export function Bunny() {
           st.phase = 'dead'
           st.vx *= 0.2 // K.O. : il glisse au pied du mur au lieu de rebondir
           setAnim('dead')
-          for (let i = 0; i < 9; i++) stain(ix + rand(-18, 18), iy + rand(-18, 18), rand(6, 16))
+          const c = ctx.current
+          for (let i = 0; i < 9; i++) c.stain(ix + rand(-18, 18), iy + rand(-18, 18), rand(6, 16))
           const n = Math.min(70, 30 + impact / 40)
+          const list: Drop[] = []
           for (let i = 0; i < n; i++) {
             const a = Math.atan2(-ny, nx) + rand(-1.2, 1.2)
             const v = rand(150, 650) * (impact / 1400)
-            drops.current.push({
+            list.push({
               x: ix,
               y: iy,
               vx: Math.cos(a) * v + (nx ? 0 : rand(-120, 120)),
@@ -249,14 +382,10 @@ export function Bunny() {
               r: rand(1.5, 4.5),
             })
           }
-          toast('Un lapin de Pâques de moins. Ici, les œufs, ce sont des chaussettes.')
+          c.splash(list)
+          c.killed()
           later(() => setFade(true), 8000)
-          later(() => {
-            onRef.current = false
-            setOn(false)
-            setHoles([])
-            s.current.phase = 'out'
-          }, 9200)
+          later(() => ctx.current.gone(id), 9200)
         } else if (
           st.phase === 'fly' &&
           st.y === 0 &&
@@ -286,25 +415,6 @@ export function Bunny() {
         if (st.phase === 'fly') st.vx *= 0.995
       }
 
-      // gouttes : volent, puis laissent une tache là où elles tombent
-      const ds = drops.current
-      fctx.clearRect(0, 0, W, H)
-      for (let i = ds.length - 1; i >= 0; i--) {
-        const d = ds[i]
-        d.vy += G * 0.6 * dt
-        d.x += d.vx * dt
-        d.y += d.vy * dt
-        if (d.y > H - 2 || d.x < 0 || d.x > W) {
-          stain(Math.max(0, Math.min(W, d.x)), Math.min(H - 2, d.y), d.r * 1.6)
-          ds.splice(i, 1)
-        } else {
-          fctx.fillStyle = 'oklch(0.48 0.19 25)'
-          fctx.beginPath()
-          fctx.arc(d.x, d.y, d.r, 0, Math.PI * 2)
-          fctx.fill()
-        }
-      }
-
       const node = el.current
       if (node) {
         const down = st.sink * st.size
@@ -314,11 +424,8 @@ export function Bunny() {
       raf = requestAnimationFrame(tick)
     }
     raf = requestAnimationFrame(tick)
-    return () => {
-      cancelAnimationFrame(raf)
-      window.removeEventListener('resize', fit)
-    }
-  }, [on, next, emerge, digHole, toast])
+    return () => cancelAnimationFrame(raf)
+  }, [next, emerge, digHole, ctx, id])
 
   // Attraper et lancer
   const onDown = (e: React.PointerEvent) => {
@@ -358,21 +465,10 @@ export function Bunny() {
     play('held')
   }
 
-  if (!on) return null
   const size = s.current.size
   const look = LOOK[anim]
   return (
     <>
-      <canvas
-        ref={canvas}
-        aria-hidden="true"
-        className={`pointer-events-none fixed inset-0 z-[60] transition-opacity duration-1000 ${fade ? 'opacity-0' : ''}`}
-      />
-      <canvas
-        ref={fxCanvas}
-        aria-hidden="true"
-        className={`pointer-events-none fixed inset-0 z-[60] transition-opacity duration-1000 ${fade ? 'opacity-0' : ''}`}
-      />
       {holes.map((h) => (
         <span
           key={h.id}
@@ -384,7 +480,11 @@ export function Bunny() {
       <div
         ref={el}
         className={`fixed bottom-0 left-0 z-[62] origin-[50%_60%] transition-opacity duration-1000 ${fade ? 'opacity-0' : ''}`}
-        style={{ width: size, aspectRatio: `${cadre.w} / ${cadre.h}` }}
+        style={{
+          width: size,
+          aspectRatio: `${cadre.w} / ${cadre.h}`,
+          transform: 'translateY(200%)',
+        }}
       >
         <button
           type="button"
