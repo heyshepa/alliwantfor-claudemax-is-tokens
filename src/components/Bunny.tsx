@@ -40,6 +40,9 @@ const GIB_HP = -350 // un cadavre qui descend sous ces PV part en morceaux
 /** Code de triche à taper au clavier (façon GTA) pour couper les lapins ; « lapin » les rappelle. */
 const STOP_CODE = 'stoppaques'
 const OFF_KEY = 'sss:sans-lapins' // préférence d'affichage, gardée d'une visite à l'autre
+/** Raclette de lave-vitre, faite dans ChatGPT (public/lapin/raclette.webp). */
+const raclette =
+  typeof Image === 'undefined' ? null : Object.assign(new Image(), { src: '/lapin/raclette.webp' })
 const sizeFor = () => (window.innerWidth < 640 ? 58 : 74) // largeur du cadre, px
 const rand = (a: number, b: number) => a + Math.random() * (b - a)
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v))
@@ -74,6 +77,7 @@ type PKind =
   | 'fireball'
   | 'debris'
   | 'ember'
+  | 'foam'
 type P = {
   k: PKind
   x: number
@@ -123,6 +127,10 @@ export function Bunny() {
   const typedRef = useRef('')
   const live = useRef(new Set<number>())
   const off = useRef(localStorage.getItem(OFF_KEY) === '1')
+  // raclette après STOPPAQUES : on essuie le sang de l'écran
+  const [cleaning, setCleaning] = useState(false)
+  const [cleanPct, setCleanPct] = useState(0)
+  const wipe = useRef({ on: false, start: 0, last: null as null | { x: number; y: number } })
   const [score, setScore] = useState({ alive: 0, kills: 0 })
   const count = useRef(0)
   const lastId = useRef(0)
@@ -668,6 +676,7 @@ export function Bunny() {
   useEffect(() => {
     // « lapin » tapé : on rappelle les lapins même s'ils étaient coupés
     const summon = () => {
+      if (wipe.current.on) endCleanRef.current(false)
       off.current = false
       localStorage.removeItem(OFF_KEY)
       spawn()
@@ -703,13 +712,95 @@ export function Bunny() {
     parts.current = []
     shells.current = []
     fx.current = []
-    const cv = canvas.current
-    cv?.getContext('2d')?.clearRect(0, 0, cv.width, cv.height)
     setIds([])
     setWeapon(null)
     refreshScore()
-    toast('Code accepté : plus aucun lapin de Pâques. Tape « lapin » pour les faire revenir.')
+    const d = dirt()
+    if (d < 0.002) {
+      toast('Code accepté : plus aucun lapin de Pâques. Tape « lapin » pour les faire revenir.')
+      return
+    }
+    // il reste du sang : la raclette apparaît, à passer sur tout l'écran
+    wipe.current = { on: true, start: d, last: null }
+    setCleanPct(0)
+    setCleaning(true)
+    toast('Code accepté : plus de lapins. Reste le sang : passe la raclette sur l’écran.')
   }
+
+  /** Part de l'écran encore tachée (0..1), mesurée sur une vignette du canvas des taches. */
+  const dirt = () => {
+    const cv = canvas.current
+    if (!cv) return 0
+    const small = document.createElement('canvas')
+    small.width = 96
+    small.height = 54
+    const g = small.getContext('2d', { willReadFrequently: true })
+    if (!g) return 0
+    g.drawImage(cv, 0, 0, 96, 54)
+    const px = g.getImageData(0, 0, 96, 54).data
+    let n = 0
+    for (let i = 3; i < px.length; i += 4) if (px[i] > 24) n++
+    return n / (96 * 54)
+  }
+
+  /** Coup de raclette entre deux positions : la lame efface les taches sur son passage. */
+  const bladeW = () => clamp(window.innerWidth * 0.15, 150, 320)
+  const squeegee = (x1: number, y1: number, x2: number, y2: number) => {
+    const BLADE = bladeW()
+    const c = canvas.current?.getContext('2d')
+    if (!c) return
+    c.save()
+    c.globalCompositeOperation = 'destination-out'
+    c.fillStyle = '#000'
+    c.beginPath()
+    c.moveTo(x1 - BLADE / 2, y1 - 6)
+    c.lineTo(x1 + BLADE / 2, y1 - 6)
+    c.lineTo(x2 + BLADE / 2, y2 + BLADE * 0.08)
+    c.lineTo(x2 - BLADE / 2, y2 + BLADE * 0.08)
+    c.closePath()
+    c.fill()
+    c.fillRect(x2 - BLADE / 2, y2 - 8, BLADE, 8 + BLADE * 0.08)
+    c.restore()
+    // un peu de mousse aux bouts de la lame
+    if (Math.random() < 0.7)
+      for (const side of [-1, 1]) {
+        const life = rand(0.8, 1.6)
+        push({
+          k: 'foam',
+          x: x2 + (side * BLADE) / 2 + rand(-6, 6),
+          y: y2 + rand(-4, 6),
+          vx: rand(-30, 30),
+          vy: rand(-20, 40),
+          r: rand(2, 5),
+          life,
+          max: life,
+          color: 'rgba(235,245,255,0.75)',
+        })
+      }
+  }
+
+  const endClean = (announce: boolean) => {
+    wipe.current.on = false
+    const cv = canvas.current
+    cv?.getContext('2d')?.clearRect(0, 0, cv.width, cv.height)
+    setCleaning(false)
+    if (announce)
+      toast('Vitre propre. Plus aucun lapin de Pâques. Tape « lapin » pour les faire revenir.')
+  }
+  const endCleanRef = useRef(endClean)
+  endCleanRef.current = endClean
+
+  // jauge de propreté pendant le nettoyage
+  useEffect(() => {
+    if (!cleaning) return
+    const id = setInterval(() => {
+      const left = dirt() / Math.max(0.0001, wipe.current.start)
+      setCleanPct(Math.min(100, Math.round((1 - left) * 100)))
+      if (left < 0.1) endCleanRef.current(true)
+    }, 350)
+    return () => clearInterval(id)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- dirt ne lit que des refs
+  }, [cleaning])
   const stopRef = useRef(stopAll)
   stopRef.current = stopAll
   const unlockRef = useRef(unlockFrom)
@@ -1009,13 +1100,15 @@ export function Bunny() {
             ? 0
             : q.k === 'ember'
               ? -0.03
-              : q.k === 'confetti'
-                ? 0.18
-                : q.k === 'spark'
-                  ? 0.3
-                  : q.k === 'debris'
-                    ? 1
-                    : 0.7
+              : q.k === 'foam'
+                ? 0.03
+                : q.k === 'confetti'
+                  ? 0.18
+                  : q.k === 'spark'
+                    ? 0.3
+                    : q.k === 'debris'
+                      ? 1
+                      : 0.7
         q.vy += G * grav * dt
         const drag =
           q.k === 'fireball'
@@ -1151,6 +1244,17 @@ export function Bunny() {
         f.globalAlpha = 1
       }
 
+      // raclette (image faite dans ChatGPT) : le pointeur est au milieu de la lame
+      if (wipe.current.on && p.x >= 0 && raclette?.complete) {
+        const rw = bladeW()
+        const rh = (rw * raclette.naturalHeight) / raclette.naturalWidth
+        f.save()
+        f.translate(p.x, p.y)
+        f.rotate(p.down ? 0.05 : 0)
+        f.drawImage(raclette, -rw / 2, -7, rw, rh)
+        f.restore()
+      }
+
       // viseur
       if (w && p.x >= 0) {
         const col = w.effect === 'rainbow' ? `hsl(${(now / 4) % 360} 100% 65%)` : w.color
@@ -1208,7 +1312,7 @@ export function Bunny() {
     pointer.current.down = false
   }
 
-  const showArmory = ids.length > 0 || !!weapon
+  const showArmory = !cleaning && (ids.length > 0 || !!weapon)
   const available = [
     SAINTE_GRENADE,
     ...SECRETS.filter((x) => unlocked.includes(x.game)).flatMap((x) => x.weapons),
@@ -1230,6 +1334,62 @@ export function Bunny() {
         aria-hidden="true"
         className="pointer-events-none fixed inset-0 z-[64]"
       />
+      {cleaning && (
+        <>
+          <div
+            aria-hidden="true"
+            className="fixed inset-0 z-[66] cursor-none touch-none select-none"
+            onPointerDown={(e) => {
+              e.preventDefault()
+              ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
+              aim(e)
+              pointer.current.down = true
+              wipe.current.last = { x: e.clientX, y: e.clientY }
+            }}
+            onPointerMove={(e) => {
+              aim(e)
+              const last = wipe.current.last
+              if (!pointer.current.down || !last) return
+              squeegee(last.x, last.y, e.clientX, e.clientY)
+              wipe.current.last = { x: e.clientX, y: e.clientY }
+            }}
+            onPointerUp={() => {
+              pointer.current.down = false
+              wipe.current.last = null
+            }}
+            onPointerCancel={() => {
+              pointer.current.down = false
+              wipe.current.last = null
+            }}
+            onPointerLeave={() => (pointer.current.x = -100)}
+          />
+          <div
+            role="status"
+            className="fixed top-20 left-1/2 z-[70] w-[min(360px,calc(100vw-24px))] -translate-x-1/2 animate-rise border-2 border-christmas-gold bg-christmas-night px-4 py-3 text-christmas-snow shadow-[5px_5px_0_var(--color-christmas-red)]"
+          >
+            <p className="font-display text-base font-bold">Nettoyage de la vitre</p>
+            <p className="mt-0.5 text-sm text-christmas-snow/75">
+              Maintiens le clic et passe la raclette sur le sang.
+            </p>
+            <div className="mt-2.5 h-2 overflow-hidden bg-white/10">
+              <div
+                className="h-full bg-christmas-gold transition-[width] duration-300 ease-out"
+                style={{ width: `${cleanPct}%` }}
+              />
+            </div>
+            <div className="mt-2 flex items-center justify-between text-xs">
+              <span className="tabular-nums">{cleanPct} % propre</span>
+              <button
+                type="button"
+                onClick={() => endClean(true)}
+                className="font-semibold text-christmas-snow/70 underline underline-offset-2 hover:text-christmas-gold"
+              >
+                Laisser comme ça
+              </button>
+            </div>
+          </div>
+        </>
+      )}
       {weapon && (
         <div
           aria-hidden="true"
