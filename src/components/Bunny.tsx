@@ -157,6 +157,9 @@ export function Bunny() {
   const fireRef = useRef<(x: number, y: number) => void>(() => {})
 
   useEffect(() => {
+    if (!hunt && weapon) setWeapon(null)
+  }, [hunt, weapon])
+  useEffect(() => {
     weaponRef.current = weapon
     preloadWeapon(weapon)
   }, [weapon])
@@ -1383,7 +1386,9 @@ export function Bunny() {
     pointer.current.down = false
   }
 
-  const showArmory = !cleaning && (ids.length > 0 || !!weapon)
+  // Au calme (un seul lapin), pas d'armes : on ne peut que l'attraper et le lancer.
+  // Les armes n'arrivent qu'avec la chasse.
+  const showArmory = hunt && !cleaning && (ids.length > 0 || !!weapon)
   const available = [
     SAINTE_GRENADE,
     ...SECRETS.filter((x) => unlocked.includes(x.game)).flatMap((x) => x.weapons),
