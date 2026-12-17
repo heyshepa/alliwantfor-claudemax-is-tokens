@@ -21,6 +21,7 @@ import { setMuted, useMuted } from '@/lib/sounds'
 import { type Kind, type Secret, type Weapon } from '@/lib/weapons'
 import { WeaponGlyph } from '@/components/WeaponGlyph'
 import { cn } from '@/lib/utils'
+import { trackStat } from '@/lib/stats'
 
 const ICON: Record<Kind, typeof Crosshair> = {
   hitscan: Crosshair,
@@ -72,7 +73,10 @@ export function Armory({
     return (
       <button
         type="button"
-        onClick={() => onOpen(true)}
+        onClick={() => {
+          trackStat('armory_open')
+          onOpen(true)
+        }}
         className="fixed right-3 bottom-3 z-[70] flex items-center gap-2 border-2 border-christmas-gold bg-christmas-night px-3 py-2 text-sm font-semibold text-christmas-snow shadow-[4px_4px_0_var(--color-christmas-red)] transition-transform duration-150 hover:-translate-y-0.5"
       >
         <Crosshair className="size-4 text-christmas-gold" aria-hidden="true" />
@@ -158,7 +162,10 @@ export function Armory({
             <li key={w.id}>
               <button
                 type="button"
-                onClick={() => onPick(w)}
+                onClick={() => {
+                  trackStat('weapon_pick')
+                  onPick(w)
+                }}
                 aria-pressed={on}
                 className={cn(
                   'flex w-full items-center gap-2.5 px-2 py-1.5 text-left text-sm transition-colors duration-100',

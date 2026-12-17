@@ -5,6 +5,7 @@ import { useRef, useState } from 'react'
 import { switchHellMode, useHellMode } from '@/lib/hellMode'
 import { useToast } from '@/components/Toaster'
 import { cn } from '@/lib/utils'
+import { trackStat } from '@/lib/stats'
 
 const LETTERS = ['S', 'a', 'n', 't', 'a']
 const SANTA = [0, 1, 2, 3, 4]
@@ -29,10 +30,12 @@ export function LogoWord() {
     setOrder(next)
     const w = word(next)
     if (w === 'Satan' && !hell) {
+      trackStat('hell_toggle')
       switchHellMode(true, () =>
         toast('Super Secret Satan. Bienvenue en enfer : ici, même les lutins brûlent.'),
       )
     } else if (w === 'Santa' && hell) {
+      trackStat('hell_toggle')
       switchHellMode(false, () =>
         toast('Ouf, Noël est revenu. Les pères Noël ont retrouvé leur auréole.'),
       )

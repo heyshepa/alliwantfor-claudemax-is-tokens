@@ -197,6 +197,7 @@ export function BlackjackPage() {
   }
 
   const hit = () => {
+    trackStat('casino_hit')
     const [[card], shoe] = take(g.shoe, 1)
     const next = { ...g, shoe, player: [...g.player, card] }
     const total = handValue(next.player).total
@@ -204,9 +205,13 @@ export function BlackjackPage() {
     else setG(total === 21 ? { ...next, phase: 'dealer' } : next)
   }
 
-  const stand = () => setG({ ...g, phase: 'dealer' })
+  const stand = () => {
+    trackStat('casino_stand')
+    setG({ ...g, phase: 'dealer' })
+  }
 
   const double = () => {
+    trackStat('casino_double')
     const [[card], shoe] = take(g.shoe, 1)
     const next = { ...g, shoe, player: [...g.player, card], stake: g.stake * 2 }
     setBank((b) => b - g.stake)
@@ -431,7 +436,10 @@ export function BlackjackPage() {
         <ChipRack
           bank={bank}
           bet={bet}
-          onAdd={(v) => setBet((b) => b + v)}
+          onAdd={(v) => {
+            trackStat('casino_chip')
+            setBet((b) => b + v)
+          }}
           onClear={() => setBet(0)}
         />
       )}

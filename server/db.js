@@ -92,6 +92,12 @@ CREATE TABLE IF NOT EXISTS site_activity (
   key TEXT PRIMARY KEY,
   count INTEGER NOT NULL DEFAULT 0
 );
+CREATE TABLE IF NOT EXISTS site_user_activity (
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  key TEXT NOT NULL,
+  count INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY(user_id, key)
+);
 -- Membre détesté par plus de la moitié de la famille : écarté du tirage, il reçoit une fausse
 -- énigme sans solution. NE QUITTE JAMAIS LE SERVEUR (le navigateur ne voit qu'une énigme normale).
 CREATE TABLE IF NOT EXISTS decoys (

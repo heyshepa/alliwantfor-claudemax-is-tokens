@@ -13,6 +13,7 @@ import {
 import { useHellMode } from '@/lib/hellMode'
 import { playDing } from '@/lib/sounds'
 import { findEgg, type EggId } from '@/lib/eggs'
+import { trackStat } from '@/lib/stats'
 
 type Trinket = {
   eggId: EggId // chaque objet attrapé compte comme un easter egg (src/lib/eggs.ts)
@@ -45,7 +46,7 @@ const TRINKETS: Trinket[] = [
   {
     eggId: 'objet-crepe',
     label: 'Une crêpe',
-    message: '1 euro pour Nirinah ?',
+    message: '1 euro pour Nirina ?',
     Art: Crepe,
   },
 ]
@@ -99,6 +100,7 @@ export function SchoolTrinkets() {
     setFallingTrinkets((current) => current.filter((falling) => falling.key !== key))
 
   const onCaught = (falling: FallingTrinket, x: number, y: number) => {
+    trackStat('trinket_catch')
     const popped: PoppedMessage = { key: falling.key, x, y, message: falling.trinket.message }
     playDing()
     findEgg(falling.trinket.eggId) // ne compte que la première fois, le compteur s'en charge

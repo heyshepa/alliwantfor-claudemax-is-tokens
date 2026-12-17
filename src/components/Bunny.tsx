@@ -1618,6 +1618,7 @@ export function Bunny() {
   const onDown = (e: React.PointerEvent) => {
     const w = weaponRef.current
     if (!w) return
+    trackStat('bunny_fire')
     e.preventDefault()
     ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
     aim(e)

@@ -15,6 +15,7 @@ import { useMuted } from '@/lib/sounds'
 import { findEgg } from '@/lib/eggs'
 import { SantaSpy } from '@/components/SantaSpy'
 import { AdventCalendar } from '@/components/AdventCalendar'
+import { trackStat } from '@/lib/stats'
 
 const KONAMI = [
   'ArrowUp',
@@ -45,6 +46,7 @@ export function EasterEggs() {
       const k = e.key.length === 1 ? e.key.toLowerCase() : e.key
       keys = [...keys, k].slice(-KONAMI.length)
       if (keys.join() === KONAMI.join()) {
+        trackStat('sleigh_summon')
         window.dispatchEvent(new Event('santa:blizzard'))
         findEgg('konami')
         setFlight((f) => f + 1)
@@ -55,22 +57,28 @@ export function EasterEggs() {
       if (target.closest('input, textarea')) return
       typed = (typed + (e.key.length === 1 ? e.key.toLowerCase() : '')).slice(-6)
       if (typed.endsWith('lapin')) {
+        trackStat('bunny_summon')
         window.dispatchEvent(new Event('santa:bunny'))
         toast('Un lapin de Pâques s’est infiltré. Attrape-le et balance-le.')
         typed = ''
       }
       if (typed.endsWith('avent')) {
+        trackStat('advent_opened')
         setAdvent(true)
         typed = ''
       }
       if (typed === 'hohoho') {
+        trackStat('sleigh_summon')
         findEgg('hohoho')
         setFlight((f) => f + 1)
         toast('Ho ho ho ! Le traîneau est passé juste au-dessus de toi.')
         typed = ''
       }
     }
-    const onSleigh = () => setFlight((f) => f + 1)
+    const onSleigh = () => {
+      trackStat('sleigh_summon')
+      setFlight((f) => f + 1)
+    }
     window.addEventListener('keydown', onKey)
     window.addEventListener('santa:sleigh', onSleigh)
     return () => {

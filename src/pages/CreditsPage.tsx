@@ -5,6 +5,7 @@ import { SANTAS } from '@/lib/peresNoel'
 import { findEgg } from '@/lib/eggs'
 import { Maximize, Minimize, Music, Pause, Play, Volume2, VolumeX } from 'lucide-react'
 import { setMuted, useMuted } from '@/lib/sounds'
+import { trackStat } from '@/lib/stats'
 
 // Page des crédits, tout en ASCII : défile comme un générique de fin, et les dessins sont
 // animés image par image (neige, étoile du sapin, traîneau, lapin, titre tapé au clavier).
@@ -232,6 +233,7 @@ export function CreditsPage() {
     )
   }, [paused, muted])
   const startMusic = () => {
+    trackStat('credits_music')
     music.current?.play().then(
       () => setBlocked(false),
       () => setBlocked(true),
@@ -251,6 +253,7 @@ export function CreditsPage() {
     }
   }, [])
   const toggleFullscreen = () => {
+    trackStat('credits_fullscreen')
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {})
     else stage.current?.requestFullscreen().catch(() => {})
   }
@@ -348,7 +351,10 @@ export function CreditsPage() {
         )}
         <button
           type="button"
-          onClick={() => setMuted(!muted)}
+          onClick={() => {
+            trackStat('credits_sound')
+            setMuted(!muted)
+          }}
           aria-label={muted ? 'Remettre le son' : 'Couper le son'}
           title={muted ? 'Remettre le son' : 'Couper le son'}
           className="inline-flex items-center gap-1.5 border border-christmas-gold/50 bg-christmas-night/70 px-2 py-1 text-christmas-snow backdrop-blur-sm hover:border-christmas-gold hover:text-christmas-gold"
@@ -362,7 +368,10 @@ export function CreditsPage() {
         {scrolling && (
           <button
             type="button"
-            onClick={() => setPaused((p) => !p)}
+            onClick={() => {
+              trackStat('credits_pause')
+              setPaused((p) => !p)
+            }}
             className="inline-flex items-center gap-1.5 border border-christmas-gold/50 bg-christmas-night/70 px-2 py-1 text-christmas-snow backdrop-blur-sm hover:border-christmas-gold hover:text-christmas-gold"
           >
             {paused ? (
