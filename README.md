@@ -38,7 +38,7 @@ La base est dans `data/santa.db` (ignorée par Git). Sans SMTP, les e-mails sont
 ## Easter eggs (« chaussettes cachées »)
 
 À Noël, on ne cache pas des œufs : on cache des chaussettes. Le compteur en bas de chaque page
-(« 0/21 easter eggs ») liste ceux qui sont trouvés et donne un indice pour les autres. Il est gardé
+(« 0/21 succès », avec un rang et une rareté pour chacun) liste ceux qui sont trouvés et donne un indice pour les autres. Il est gardé
 dans le navigateur (`localStorage`, clé `sss:oeufs`) : le vider le remet à zéro.
 
 Les mots à taper se tapent **n'importe où sur la page, hors d'un champ de saisie**, sans appuyer
