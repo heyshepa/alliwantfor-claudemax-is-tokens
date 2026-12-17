@@ -163,7 +163,7 @@
   --animate-rise: rise 0.7s var(--ease-out-quint) both;
   --animate-shake: shake 0.45s var(--ease-in-out-cubic);
   --animate-pop: pop 0.5s var(--ease-back-out) both;
-  --animate-sleigh: sleigh 5.5s linear forwards;
+  --animate-sleigh: sleigh 8s linear forwards;
   --animate-toast-in: toast-in 0.35s var(--ease-out-quint) both;
   --animate-env-float: env-float 4.5s var(--ease-in-out-cubic) infinite alternate;
   --animate-seal-left: seal-left 0.9s var(--ease-in-quint) forwards;
@@ -282,15 +282,16 @@
       transform: none;
     }
   }
+  /* traîneau + Nyan Cat : entre entièrement par la gauche, sort entièrement par la droite */
   @keyframes sleigh {
     from {
-      transform: translate(-30vw, 0) rotate(-4deg);
+      transform: translate(-100%, 0) rotate(-3deg);
     }
     50% {
-      transform: translate(50vw, -40px) rotate(3deg);
+      transform: translate(calc(50vw - 50%), -40px) rotate(2deg);
     }
     to {
-      transform: translate(130vw, 10px) rotate(-2deg);
+      transform: translate(100vw, 10px) rotate(-2deg);
     }
   }
   @keyframes fall {

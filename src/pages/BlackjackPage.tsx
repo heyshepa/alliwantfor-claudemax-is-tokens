@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type CSSProperties } from 'react'
+import { CircleHelp, X } from 'lucide-react'
 import { Link } from 'react-router'
 import { Btn } from '@/components/kit'
 import {
@@ -15,6 +16,7 @@ import {
   type Outcome,
   type PlayingCard,
 } from '@/lib/blackjack'
+import { useMuted } from '@/lib/sounds'
 import { cn } from '@/lib/utils'
 
 // Le casino des Enfers (chaussette cachée du mode enfer, on y entre par le petit diable de
@@ -44,6 +46,9 @@ type Game = {
 const KEY = 'sss-casino'
 const MIN_BET = 5
 const DEALER_DELAY = 700 // ms entre deux cartes du croupier
+// Bande-son du cours du croupier (MP3 fourni par l'équipe). encodeURI : le nom contient des espaces.
+const RAP_GOD = encodeURI('/casino/Eminem - Rap God (Fast part).mp3')
+const RAP_GOD_START = 5 // s : on saute l'intro du MP3
 // Le cours du croupier sur les architectures de projet. Il est trop long exprès : la bulle le
 // déroule au fur et à mesure, comme un prompteur (voir RollingText).
 const LECTURE = [
@@ -214,6 +219,20 @@ export function BlackjackPage() {
   // la mise visible sur le tapis : en jeu pendant la main, sinon celle qu'on prépare
   const onFelt = g.phase === 'bet' ? Math.min(bet, bank) : g.stake
   const line = quip(g, bank, banter)
+
+  // Rap God accompagne le cours (la longue bulle) et s'arrête avec lui. On le joue ici et non dans
+  // RollingText, rendu deux fois (bulle grand écran et bandeau mobile). Le bouton « son coupé » de
+  // l'armurerie le coupe aussi.
+  const muted = useMuted()
+  const lecturing = line === LECTURE
+  useEffect(() => {
+    if (!lecturing || muted) return
+    const a = new Audio(RAP_GOD)
+    a.volume = 0.55
+    a.currentTime = RAP_GOD_START
+    a.play().catch(() => {}) // le navigateur peut refuser avant le premier clic : on ignore
+    return () => a.pause()
+  }, [lecturing, muted])
 
   return (
     <div
@@ -393,6 +412,8 @@ export function BlackjackPage() {
         </div>
       </div>
 
+      <RulesPanel betting={g.phase === 'bet' && !broke} />
+
       {/* le rack de jetons pour miser, en bas à droite */}
       {g.phase === 'bet' && !broke && (
         <ChipRack
@@ -403,6 +424,82 @@ export function BlackjackPage() {
         />
       )}
     </div>
+  )
+}
+
+/**
+ * Les règles, en bas à gauche (le coin droit est au rack de jetons). Fermées à l'arrivée : un
+ * bouton « Règles » les ouvre dans un panneau non modal (on peut jouer avec). Entre sm et xl, le
+ * panneau ouvert remonte au-dessus des boutons d'action, centrés en bas, qu'il chevaucherait. Sur
+ * mobile, le rack et les actions prennent toute la largeur du bas : il se pose au-dessus d'eux.
+ */
+function RulesPanel({ betting }: { betting: boolean }) {
+  const [open, setOpen] = useState(false)
+  const titleId = useId()
+  const place = cn(
+    'absolute left-3 z-50 sm:left-5 sm:bottom-5',
+    betting ? 'bottom-44' : 'bottom-20',
+    open && 'sm:bottom-20 xl:bottom-5',
+  )
+
+  if (!open)
+    return (
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className={cn(
+          place,
+          'flex items-center gap-2 border-2 border-christmas-night bg-christmas-gold px-4 py-2 font-mono text-base font-black text-christmas-night uppercase shadow-[4px_4px_0_var(--color-christmas-night)] outline-none hover:-translate-y-0.5 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-christmas-gold sm:text-lg',
+        )}
+      >
+        <CircleHelp className="size-5 sm:size-6" aria-hidden="true" />
+        Règles
+      </button>
+    )
+
+  return (
+    <section
+      role="dialog"
+      aria-labelledby={titleId}
+      className={cn(
+        place,
+        'max-h-[55cqh] w-[min(26rem,calc(100%-1.5rem))] animate-rise overflow-y-auto rounded-2xl border border-christmas-gold/45 p-4 font-mono text-sm text-christmas-snow shadow-[0_18px_40px_-8px_oklch(0_0_0/0.9),inset_0_1px_0_oklch(1_0_0/0.14)] sm:text-base',
+      )}
+      style={{
+        background: 'linear-gradient(180deg, oklch(0.24 0.04 28 / .94), oklch(0.12 0.02 25 / .96))',
+      }}
+    >
+      <div className="mb-2 flex items-center justify-between gap-3">
+        <h2 id={titleId} className="font-bold tracking-[0.25em] text-christmas-gold uppercase">
+          Règles du blackjack
+        </h2>
+        <button
+          type="button"
+          onClick={() => setOpen(false)}
+          aria-label="Fermer les règles"
+          className="rounded text-moon outline-none hover:text-white focus-visible:text-white focus-visible:outline-2 focus-visible:outline-christmas-gold"
+        >
+          <X className="size-5" aria-hidden="true" />
+        </button>
+      </div>
+      <p className="mb-2 border-l-2 border-christmas-gold bg-christmas-gold/15 px-2 py-1 font-bold text-christmas-gold">
+        Pour miser : clique sur les jetons en bas à droite.
+      </p>
+      {/* le reste des règles (croupier sur 17, blackjack 3 contre 2) est écrit sur le tapis */}
+      <ul className="list-disc space-y-1 pl-4 leading-snug">
+        <li>Approche 21 sans dépasser, et bats le croupier.</li>
+        <li>Figures : 10. As : 1 ou 11.</li>
+        <li>
+          <b>Tirer</b> : prendre une carte.
+        </li>
+        <li>
+          <b>Rester</b> : garder sa main, le croupier joue.
+        </li>
+        <li>
+          <b>Doubler</b> : mise ×2, une seule carte.
+        </li>
+      </ul>
+    </section>
   )
 }
 
