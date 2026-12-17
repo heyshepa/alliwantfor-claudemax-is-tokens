@@ -8,6 +8,7 @@
 import { useEffect, useState } from 'react'
 import { useToast } from '@/components/Toaster'
 import { Bunny } from '@/components/Bunny'
+import { ChaseGift } from '@/components/ChaseGift'
 
 const KONAMI = [
   'ArrowUp',
@@ -68,6 +69,7 @@ export function EasterEggs() {
   return (
     <>
       <Bunny />
+      <ChaseGift />
       {flight > 0 && <Sleigh key={flight} />}
     </>
   )
