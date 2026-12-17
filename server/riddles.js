@@ -245,3 +245,31 @@ function cooldownFor(attempts) {
 }
 
 export { TYPES, TEMPLATES, normalize, check, cooldownFor }
+
+// Fausses énigmes pour le membre détesté par plus de la moitié de la famille :
+// des problèmes mathématiques ouverts (personne ne connaît la réponse). Aucune réponse n'est juste.
+const DECOYS = [
+  {
+    title: 'Les deux premiers de la cordée',
+    question:
+      'Tout entier pair strictement supérieur à 2 peut-il s’écrire comme la somme de deux nombres premiers ?',
+  },
+  {
+    title: 'Les jumeaux du Pôle Nord',
+    question: 'Existe-t-il une infinité de paires de nombres premiers de la forme (p, p + 2) ?',
+  },
+  {
+    title: 'Le nombre parfait impair',
+    question:
+      'Existe-t-il un entier impair égal à la somme de ses diviseurs stricts (comme 6 = 1 + 2 + 3, qui est pair) ?',
+  },
+  {
+    title: 'Le triangle du sapin',
+    question:
+      'À quelle condition un entier donné est-il l’aire d’un triangle rectangle dont les trois côtés sont rationnels ?',
+  },
+]
+/** Durée du compte à rebours affiché sur la fausse énigme, en secondes. */
+const DECOY_SECONDS = 2 * 60 * 60
+
+export { DECOYS, DECOY_SECONDS }

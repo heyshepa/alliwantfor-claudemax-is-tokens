@@ -5,6 +5,7 @@ import { PageLoader } from '@/components/AuthProvider'
 import { useToast } from '@/components/Toaster'
 import { Btn, Card, RIDDLE_ICONS } from '@/components/kit'
 import { RiddleView } from '@/components/RiddleView'
+import { Countdown } from '@/components/Countdown'
 import { api, ApiError, type Quest } from '@/lib/api'
 import { cn } from '@/lib/utils'
 
@@ -99,6 +100,7 @@ export function QuestPage() {
         <h1 className="mt-1 mb-3 retro-title-card text-3xl leading-tight font-black">
           « {q.title} »
         </h1>
+        {q.deadline && !q.solved && <Countdown deadline={q.deadline} />}
         <RiddleView type={q.type} pub={q.public} />
 
         {q.solved ? (

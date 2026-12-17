@@ -35,6 +35,57 @@ premier compte créé devient super-admin. `npm run seed -- --reset` efface la b
 La base est dans `data/santa.db` (ignorée par Git). Sans SMTP, les e-mails sont écrits dans
 `data/outbox.log`.
 
+## Easter eggs (« chaussettes cachées »)
+
+À Noël, on ne cache pas des œufs : on cache des chaussettes. Le compteur en bas de chaque page
+(« 0/21 succès », avec un rang et une rareté pour chacun) liste ceux qui sont trouvés et donne un indice pour les autres. Il est gardé
+dans le navigateur (`localStorage`, clé `sss:oeufs`) : le vider le remet à zéro.
+
+Les mots à taper se tapent **n'importe où sur la page, hors d'un champ de saisie**, sans appuyer
+sur Entrée. Ils sont détectés dans `src/components/EasterEggs.tsx` et `src/components/Bunny.tsx`.
+
+### Comptés dans le compteur
+
+| Easter egg                    | Comment le déclencher                                                                                         | Ce qui se passe                                                                                                                           |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Le code des rennes            | Flèches ↑ ↑ ↓ ↓ ← → ← → puis `B` `A`                                                                          | Tempête de neige et passage du traîneau                                                                                                   |
+| Le traîneau                   | Taper `hohoho`                                                                                                | Le traîneau tiré par Nyan Cat traverse l'écran, avec la musique                                                                           |
+| Le cadeau fugitif             | Cliquer sur le petit cadeau qui apparaît dans l'en-tête (il s'enfuit une fois sur deux)                       | Une fois attrapé, il ouvre le jeu du lancer                                                                                               |
+| Père Noël tireur d'élite      | Dans le jeu du lancer (cadeau de l'en-tête), envoyer le père Noël 5 fois de suite dans la cheminée            | —                                                                                                                                         |
+| Père Fouettard tireur d'élite | Même jeu, en mode enfer : marquer 5 points avec le père Fouettard                                             | —                                                                                                                                         |
+| Le Pôle Nord secret           | Cliquer 7 fois en moins de 3 s sur l'étoile du logo                                                           | Page `/pole-nord` : attraper un maximum de cadeaux en 30 s                                                                                |
+| Le radar du traîneau          | Sur l'accueil, cliquer sur la lune (au-dessus du toit)                                                        | Page `/radar` : la tournée du traîneau chez les formateurs, avec le détour autour de Florent                                              |
+| Le générique                  | Lien « Crédits » dans le pied de page                                                                         | Page `/credits` : générique ASCII animé en plein écran, avec musique                                                                      |
+| Le calendrier de l'Avent      | Taper `avent`                                                                                                 | 24 cases, une par jour, chacune avec un père Noël de l'équipe                                                                             |
+| Le voleur de page             | Aller sur une adresse qui n'existe pas, puis cliquer sur le bon suspect                                       | Tapis d'identification des 6 pères Noël                                                                                                   |
+| Le père Noël espion           | Donner une mauvaise réponse à une énigme                                                                      | Un père Noël surgit du bord de l'écran ; dès la 3e erreur, c'est sa version diabolique                                                    |
+| La machine à deviner          | Page d'une famille tirée, énigme pas encore résolue : « Tenter de deviner »                                   | Les visages défilent puis s'arrêtent sur « ??? » (aucune donnée du tirage)                                                                |
+| Super Secret Satan            | Dans le logo, glisser le `n` de « Santa » à la fin pour écrire « Satan » (souris, doigt, ou Tab puis flèches) | Transition de flammes et de sang, tout le site et ses textes passent en mode enfer                                                        |
+| Le casino des Enfers          | En mode enfer, cliquer sur le petit diable en bas à gauche                                                    | Page `/casino` : blackjack                                                                                                                |
+| Le lapin de Pâques            | Attraper le lapin qui se promène en bas de l'écran (taper `lapin` le fait venir)                              | On peut le lancer                                                                                                                         |
+| La chasse infernale           | Lancer le lapin fort contre un bord de l'écran                                                                | Il éclate, le site passe en enfer et disparaît, les lapins arrivent en masse avec l'armurerie                                             |
+| Une arme secrète              | Pendant la chasse, taper le nom d'un jeu : `doom`, `halflife`, `portal`, `callofduty`, `worms` ou `uha 4.0`   | Débloque BFG 9000, pistolet anti-gravité, lanceur de portails, pistolet à rayons, Sainte Grenade et mouton, Lance-Respect et Lance-Pierre |
+| Le roi des monstres           | Pendant la chasse, taper `godzilla` puis tirer avec le « Kaïju des neiges »                                   | Un kaïju noir arrive à pied et crache un laser qui suit la souris                                                                         |
+| Le chien nettoyeur            | Après la chasse (« Revenir sur le site » ou `stoppaques`), choisir « Lancer un os »                           | Un chiot lèche le sang de l'écran                                                                                                         |
+| Le code anti-lapins           | Taper `stoppaques`                                                                                            | Plus aucun lapin, puis la raclette pour nettoyer l'écran                                                                                  |
+| Le faux saint Nicolas         | S'inscrire avec le prénom « Nicolas »                                                                         | Inscription refusée : « il n'y a qu'un seul Nicolas »                                                                                     |
+
+### Non comptés
+
+- **Le père Noël du jour** : dans le pied de page, un visage et un statut qui changent chaque jour (démon en mode enfer).
+- **La descente par la cheminée** : en faisant défiler l'accueil, le père Noël descend dans la cheminée et se brûle.
+- **La guirlande des crédits** : les 6 pères Noël s'allument un par un sous le générique.
+- **Invocation du père Noël** : arme de l'armurerie pendant la chasse, un père Noël diabolique tombe du ciel.
+- **Le message de la console** : ouvrir la console du navigateur (F12).
+- **Le détesté de la famille** : si plus de la moitié des autres membres l'ont mis dans « Personne que je déteste », il est écarté du tirage et reçoit une fausse énigme sans solution, avec un compte à rebours de 2 h (voir les règles métier).
+
+### Pour la démo
+
+- Tout remettre à zéro : vider le `localStorage` du site (outils du navigateur, onglet Application).
+- Sortir de la chasse : bouton « Revenir sur le site » en haut à gauche, ou taper `stoppaques`.
+- Revenir à Noël depuis le mode enfer : remettre le `n` à sa place dans le logo.
+- Couper tous les sons : bouton haut-parleur de l'armurerie (pendant la chasse) ou des crédits.
+
 ## Commandes
 
 | Commande          | Rôle                                                   |

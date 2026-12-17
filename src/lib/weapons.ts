@@ -427,7 +427,7 @@ export const SECRETS: Secret[] = [
           g: 'm',
           kind: 'explode',
           dmg: 400,
-          rate: 3200,
+          rate: 11500,
           radius: 30,
           blast: 340,
           delay: 1200,

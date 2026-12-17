@@ -62,4 +62,22 @@ function diagnose(memberIds, forbidden) {
   return { possibleSantas, possibleReceivers, feasible }
 }
 
-export { computeDraw, diagnose }
+/**
+ * Membres que plus de la moitié des autres membres ont déclarés « personne que je déteste ».
+ * Ils sont écartés du tirage (et reçoivent une fausse énigme).
+ * @param {number[]} memberIds
+ * @param {Set<string>} forbidden  clés "giver>receiver"
+ * @returns {Set<number>}
+ */
+function detested(memberIds, forbidden) {
+  const out = new Set()
+  const others = memberIds.length - 1
+  if (others < 2) return out
+  for (const m of memberIds) {
+    const votes = memberIds.filter((g) => g !== m && forbidden.has(`${g}>${m}`)).length
+    if (votes / others > 0.5) out.add(m)
+  }
+  return out
+}
+
+export { computeDraw, diagnose, detested }

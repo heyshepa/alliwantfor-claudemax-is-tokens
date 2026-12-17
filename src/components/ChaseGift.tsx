@@ -1,24 +1,17 @@
-import { useEffect, useState } from 'react'
-import { createPortal } from 'react-dom'
+import { useEffect, useState, type RefObject } from 'react'
 import { useToast } from '@/components/Toaster'
 import { cn } from '@/lib/utils'
+import { findEgg } from '@/lib/eggs'
 import { LauncherGame } from '@/components/LauncherGame'
 
 const POSITIONS = [
-  'top-2 left-[5%]',
-  'top-2 left-[23%]',
-  'top-2 left-[41%]',
-  'top-2 left-[59%]',
-  'top-2 left-[77%]',
-  'top-[3.5rem] left-[5%]',
-  'top-[3.5rem] left-[23%]',
-  'top-[3.5rem] left-[41%]',
-  'top-[3.5rem] left-[59%]',
-  'top-[3.5rem] left-[77%]',
+  'top-1 left-[5%]',
+  'top-1 left-[23%]',
+  'top-1 left-[41%]',
+  'top-1 left-[59%]',
+  'top-1 left-[77%]',
 ] as const
-const COLUMNS_PER_BAND = POSITIONS.length / 2
 const CLEARANCE = 12
-const TOP_BAND_BOTTOM = 112
 
 const MESSAGES = [
   'Raté ! Réessaie.',
@@ -28,9 +21,10 @@ const MESSAGES = [
   'Toujours pas. Clique plus vite !',
 ]
 
-function safePositions() {
+function safePositions(container: HTMLElement) {
   const width = window.innerWidth
   const height = window.innerHeight
+  const bounds = container.getBoundingClientRect()
   const obstacles = [
     ...document.querySelectorAll('button:not([data-chase-gift]), a[href], [role="button"]'),
   ]
@@ -46,67 +40,75 @@ function safePositions() {
     )
 
   const probe = document.createElement('span')
-  document.body.append(probe)
-  const safe = POSITIONS.map((className, index) => {
-    probe.className = `fixed invisible pointer-events-none size-14 ${className}`
+  container.append(probe)
+  const candidates = POSITIONS.map((className, index) => {
+    probe.className = `absolute invisible pointer-events-none size-14 ${className}`
     const gift = probe.getBoundingClientRect()
-    return gift.left >= 0 &&
-      gift.right <= width &&
-      gift.top >= 0 &&
-      gift.bottom <= Math.min(TOP_BAND_BOTTOM, height / 2) &&
-      obstacles.every(
-        (rect) =>
-          gift.right + CLEARANCE < rect.left ||
-          gift.left - CLEARANCE > rect.right ||
-          gift.bottom + CLEARANCE < rect.top ||
-          gift.top - CLEARANCE > rect.bottom,
+    if (
+      gift.left < bounds.left ||
+      gift.right > bounds.right ||
+      gift.top < bounds.top ||
+      gift.bottom > bounds.bottom
+    )
+      return null
+    const overlap = obstacles.reduce((total, rect) => {
+      const x = Math.max(
+        0,
+        Math.min(gift.right + CLEARANCE, rect.right) - Math.max(gift.left - CLEARANCE, rect.left),
       )
-      ? index
-      : -1
-  }).filter((index) => index !== -1)
+      const y = Math.max(
+        0,
+        Math.min(gift.bottom + CLEARANCE, rect.bottom) - Math.max(gift.top - CLEARANCE, rect.top),
+      )
+      return total + x * y
+    }, 0)
+    return { index, overlap }
+  }).filter((candidate) => candidate !== null)
   probe.remove()
-  return safe
+  const clear = candidates.filter((candidate) => candidate.overlap === 0)
+  const choices =
+    clear.length > 1
+      ? clear
+      : candidates.sort((a, b) => a.overlap - b.overlap).slice(0, Math.min(3, candidates.length))
+  return choices.map((candidate) => candidate.index)
 }
 
-function nextPosition(current: number) {
-  const safe = safePositions().filter((index) => index !== current)
-  const nearby = safe.filter(
-    (index) =>
-      Math.floor(index / COLUMNS_PER_BAND) === Math.floor(current / COLUMNS_PER_BAND) &&
-      Math.abs((index % COLUMNS_PER_BAND) - (current % COLUMNS_PER_BAND)) === 1,
-  )
-  const sameBand = safe.filter(
-    (index) => Math.floor(index / COLUMNS_PER_BAND) === Math.floor(current / COLUMNS_PER_BAND),
-  )
-  const choices = nearby.length ? nearby : sameBand.length ? sameBand : safe
+function nextPosition(current: number, container: HTMLElement) {
+  const safe = safePositions(container).filter((index) => index !== current)
+  const nearby = safe.filter((index) => Math.abs(index - current) === 1)
+  const choices = nearby.length ? nearby : safe
   return choices.length ? choices[Math.floor(Math.random() * choices.length)] : current
 }
 
-export function ChaseGift() {
+export function ChaseGift({ containerRef }: { containerRef: RefObject<HTMLElement | null> }) {
   const toast = useToast()
   const [ready, setReady] = useState(false)
   const [visible, setVisible] = useState(false)
-  const [position, setPosition] = useState(5)
+  const [position, setPosition] = useState(2)
   const [attempts, setAttempts] = useState(0)
   const [opened, setOpened] = useState(false)
   const [gameOpen, setGameOpen] = useState(false)
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
-      const safe = safePositions()
+      const container = containerRef.current
+      const safe = container ? safePositions(container) : []
       if (safe.length) setPosition(safe[Math.floor(Math.random() * safe.length)])
       setReady(true)
     }, 2500)
     return () => window.clearTimeout(timer)
-  }, [])
+  }, [containerRef])
 
   useEffect(() => {
     if (!ready || gameOpen) return
     const recheck = () => {
-      const safe = safePositions()
+      const container = containerRef.current
+      const safe = container ? safePositions(container) : []
       setVisible(safe.length > 0)
-      if (safe.length) {
-        setPosition((current) => (safe.includes(current) ? current : nextPosition(current)))
+      if (container && safe.length) {
+        setPosition((current) =>
+          safe.includes(current) ? current : nextPosition(current, container),
+        )
       }
     }
     recheck()
@@ -116,10 +118,10 @@ export function ChaseGift() {
       window.removeEventListener('resize', recheck)
       window.removeEventListener('scroll', recheck)
     }
-  }, [ready, gameOpen])
+  }, [ready, gameOpen, containerRef])
   if (!visible) return null
 
-  return createPortal(
+  return (
     <>
       <button
         data-chase-gift
@@ -128,12 +130,14 @@ export function ChaseGift() {
           opened ? 'Jouer au lancer du père Noël' : `Attraper le cadeau, essai ${attempts + 1}`
         }
         onClick={() => {
+          findEgg('cadeau')
           if (opened) {
             setGameOpen(true)
             return
           }
           if (Math.random() < 0.5) {
-            setPosition(nextPosition)
+            const container = containerRef.current
+            if (container) setPosition((current) => nextPosition(current, container))
             toast(MESSAGES[attempts % MESSAGES.length])
             setAttempts(attempts + 1)
           } else {
@@ -142,7 +146,7 @@ export function ChaseGift() {
           }
         }}
         className={cn(
-          'fixed z-40 grid size-14 animate-pop place-items-center border-0 bg-transparent p-0 drop-shadow-[3px_4px_0_var(--color-christmas-night)] motion-reduce:animate-none',
+          'absolute z-40 grid size-14 animate-pop place-items-center border-0 bg-transparent p-0 drop-shadow-[3px_4px_0_var(--color-christmas-night)] motion-reduce:animate-none',
           !opened && 'cursor-pointer hover:scale-110 active:scale-90',
           POSITIONS[position],
         )}
@@ -150,8 +154,7 @@ export function ChaseGift() {
         {opened ? <OpenGift /> : <ClosedGift />}
       </button>
       {gameOpen && <LauncherGame onClose={() => setGameOpen(false)} />}
-    </>,
-    document.body,
+    </>
   )
 }
 
