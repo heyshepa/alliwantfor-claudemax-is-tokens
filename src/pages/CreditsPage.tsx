@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router'
-import { Pause, Play } from 'lucide-react'
+import { Music, Pause, Play, Volume2, VolumeX } from 'lucide-react'
+import { setMuted, useMuted } from '@/lib/sounds'
 
 // Page des crédits, tout en ASCII : défile comme un générique de fin, et les dessins sont
 // animés image par image (neige, étoile du sapin, traîneau, lapin, titre tapé au clavier).
@@ -208,6 +209,31 @@ export function CreditsPage() {
     return () => clearInterval(id)
   }, [reduced, paused])
 
+  // musique du générique (fichier fourni par l'équipe) : suit la pause et le « couper le son »
+  // du site. Si le navigateur bloque la lecture automatique, un bouton permet de la lancer.
+  const music = useRef<HTMLAudioElement>(null)
+  const muted = useMuted()
+  const [blocked, setBlocked] = useState(false)
+  useEffect(() => {
+    const a = music.current
+    if (!a) return
+    a.volume = 0.7
+    if (paused || muted) {
+      a.pause()
+      return
+    }
+    a.play().then(
+      () => setBlocked(false),
+      () => setBlocked(true),
+    )
+  }, [paused, muted])
+  const startMusic = () => {
+    music.current?.play().then(
+      () => setBlocked(false),
+      () => setBlocked(true),
+    )
+  }
+
   const text = credits(frame)
 
   return (
@@ -218,11 +244,35 @@ export function CreditsPage() {
       <header className="flex items-center gap-3 border-b border-christmas-gold/25 px-4 py-2.5 font-mono text-xs text-christmas-gold uppercase">
         <span aria-hidden="true">{'>'}_</span>
         credits.txt
+        <audio ref={music} src="/credits/musique.mp3" loop preload="auto" />
+        {blocked && !muted && !paused && (
+          <button
+            type="button"
+            onClick={startMusic}
+            className="ml-auto inline-flex animate-pulse items-center gap-1.5 border border-christmas-gold bg-christmas-gold px-2 py-1 font-bold text-christmas-night"
+          >
+            <Music className="size-3.5" aria-hidden="true" />
+            Lancer la musique
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={() => setMuted(!muted)}
+          aria-label={muted ? 'Remettre le son' : 'Couper le son'}
+          title={muted ? 'Remettre le son' : 'Couper le son'}
+          className={`${blocked && !muted && !paused ? '' : 'ml-auto'}inline-flex items-center border border-christmas-gold/50 px-2 py-1 text-christmas-snow hover:border-christmas-gold hover:text-christmas-gold`}
+        >
+          {muted ? (
+            <VolumeX className="size-3.5" aria-hidden="true" />
+          ) : (
+            <Volume2 className="size-3.5" aria-hidden="true" />
+          )}
+        </button>
         {scrolling && (
           <button
             type="button"
             onClick={() => setPaused((p) => !p)}
-            className="ml-auto inline-flex items-center gap-1.5 border border-christmas-gold/50 px-2 py-1 text-christmas-snow hover:border-christmas-gold hover:text-christmas-gold"
+            className="inline-flex items-center gap-1.5 border border-christmas-gold/50 px-2 py-1 text-christmas-snow hover:border-christmas-gold hover:text-christmas-gold"
           >
             {paused ? (
               <Play className="size-3.5" aria-hidden="true" />
