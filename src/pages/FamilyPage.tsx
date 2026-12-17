@@ -20,15 +20,20 @@ import { PageLoader, useAuth } from '@/components/AuthProvider'
 import { useToast } from '@/components/Toaster'
 import { Envelope } from '@/components/Envelope'
 import { Avatar, Btn, Card, Chip, ConfirmBtn, ErrorText, Label } from '@/components/kit'
-import { api, countdownLabel, frDate, type FamilyDetail, type Interest } from '@/lib/api'
+import { api, ApiError, countdownLabel, frDate, type FamilyDetail, type Interest } from '@/lib/api'
 import { cn } from '@/lib/utils'
 
 export function FamilyPage() {
   const { id } = useParams()
   const [d, setD] = useState<FamilyDetail | null>(null)
   const [error, setError] = useState('')
+  const [forbidden, setForbidden] = useState(false)
   const load = useCallback(
-    () => api<FamilyDetail>('GET', `/api/families/${id}`).then(setD, (e) => setError(e.message)),
+    () =>
+      api<FamilyDetail>('GET', `/api/families/${id}`).then(setD, (e) => {
+        setForbidden(e instanceof ApiError && e.status === 403)
+        setError(e.message)
+      }),
     [id],
   )
   useEffect(() => {
@@ -38,8 +43,14 @@ export function FamilyPage() {
   if (error)
     return (
       <Card className="mx-auto max-w-lg">
-        <p className="font-display text-2xl font-bold">Famille introuvable</p>
-        <p className="mt-2 text-ink-soft">{error}</p>
+        <p className="font-display text-2xl font-bold">
+          {forbidden ? 'Pas ta famille' : 'Famille introuvable'}
+        </p>
+        <p className="mt-2 text-ink-soft">
+          {forbidden
+            ? 'Ce compte ne fait pas partie de cette famille. Pour la rejoindre, utilise le code ou le lien d’invitation envoyé par son admin.'
+            : error}
+        </p>
         <Link to="/familles" className="mt-4 inline-block font-semibold text-christmas-red">
           Retour à mes familles
         </Link>
