@@ -9,9 +9,9 @@ import { HellDealer } from '@/components/HellDealer'
 import { LogoWord } from '@/components/LogoWord'
 import { HellText } from '@/components/HellText'
 import { HellTransition } from '@/components/HellTransition'
+import { ChaseGift } from '@/components/ChaseGift'
 import { useHellMode } from '@/lib/hellMode'
 import { useHunt } from '@/lib/hunt'
-import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
 
 export function Layout() {
@@ -48,7 +48,7 @@ function Shell() {
       <HellDealer />
       <HellText />
       <HellTransition />
-      {!hunt && <Header />}
+      {!hunt && <Header showGift={pathname !== '/credits' && pathname !== '/casino'} />}
       <main
         hidden={hunt}
         className={cn(
@@ -78,8 +78,9 @@ function Shell() {
   )
 }
 
-function Header() {
-  const { user, unread, refresh, logout: signOut } = useAuth()
+function Header({ showGift }: { showGift: boolean }) {
+  const { user, unread, logout: signOut } = useAuth()
+  const headerRef = useRef<HTMLElement>(null)
   const navigate = useNavigate()
   const toast = useToast()
   const clicks = useRef<number[]>([])
@@ -107,7 +108,7 @@ function Header() {
     )
 
   return (
-    <header className="relative z-20">
+    <header ref={headerRef} className="relative z-20">
       <nav className="mx-auto flex max-w-5xl items-center gap-1 px-2 py-4 sm:gap-2 sm:px-6">
         <div className="mr-auto flex items-center gap-1 sm:gap-2.5">
           <button
@@ -184,6 +185,7 @@ function Header() {
           </>
         )}
       </nav>
+      {showGift && <ChaseGift containerRef={headerRef} />}
     </header>
   )
 }
