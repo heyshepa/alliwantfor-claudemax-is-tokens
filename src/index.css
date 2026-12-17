@@ -358,7 +358,8 @@
   }
 }
 
-/* Générique de fin de la page /credits : le texte monte du bas de la fenêtre jusqu'en haut, en boucle. */
+/* Générique de fin de la page /credits : le texte part à 30 % de la fenêtre (cqh : hauteur de la
+   fenêtre du générique) et monte jusqu'à disparaître en haut, en boucle. */
 @utility credits-roll {
   animation: credits-roll 48s linear infinite;
 }
@@ -367,7 +368,7 @@
     transform: translateY(0);
   }
   to {
-    transform: translateY(calc(-100% - 22vh));
+    transform: translateY(calc(-100% - 30cqh));
   }
 }
 

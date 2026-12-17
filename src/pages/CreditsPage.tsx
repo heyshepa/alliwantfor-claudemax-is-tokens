@@ -213,7 +213,7 @@ export function CreditsPage() {
   return (
     <section
       aria-label="Crédits"
-      className="mx-auto max-w-3xl animate-rise border-[3px] border-christmas-night bg-[oklch(0.15_0.04_262)] shadow-[7px_7px_0_var(--color-christmas-gold)]"
+      className="mx-auto max-w-5xl animate-rise border-[3px] border-christmas-night bg-christmas-night shadow-[7px_7px_0_var(--color-christmas-gold)]"
     >
       <header className="flex items-center gap-3 border-b border-christmas-gold/25 px-4 py-2.5 font-mono text-xs text-christmas-gold uppercase">
         <span aria-hidden="true">{'>'}_</span>
@@ -234,33 +234,35 @@ export function CreditsPage() {
         )}
       </header>
 
-      {/* fenêtre du générique : neige ASCII au fond, texte qui monte en boucle par-dessus */}
-      <div
-        className={
-          scrolling
-            ? 'relative h-[70vh] overflow-hidden [mask-image:linear-gradient(transparent,black_12%,black_88%,transparent)]'
-            : 'relative overflow-x-auto'
-        }
-      >
-        {scrolling && (
-          <pre
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 overflow-hidden font-mono text-[11px] leading-snug whitespace-pre text-christmas-snow/25 sm:text-[14px] lg:text-[15px]"
-          >
-            {snow(flakes, frame)}
-          </pre>
-        )}
+      {/* décor peint (ChatGPT) : une fenêtre de Noël ; le générique défile dans le ciel, au centre */}
+      <div className="relative h-[78vh] bg-[url(/credits/decor.webp)] bg-cover bg-center sm:aspect-[3/2] sm:h-auto">
         <div
-          className={scrolling ? 'absolute inset-x-0 top-[22vh] credits-roll' : undefined}
-          style={scrolling ? { animationPlayState: paused ? 'paused' : 'running' } : undefined}
+          className={
+            scrolling
+              ? '[container-type:size] absolute inset-x-[7%] top-[9%] bottom-[24%] overflow-hidden [mask-image:linear-gradient(transparent,black_10%,black_90%,transparent)] sm:right-[12.5%] sm:bottom-[25%] sm:left-[13.5%]'
+              : 'absolute inset-x-[7%] top-[9%] bottom-[24%] overflow-auto sm:right-[12.5%] sm:bottom-[25%] sm:left-[13.5%]'
+          }
         >
-          <pre className="relative mx-auto w-fit px-4 py-6 font-mono text-[11px] leading-snug whitespace-pre text-christmas-snow sm:text-[14px] lg:text-[15px]">
-            {text.map((l, i) => (
-              <span key={i} className={l.gold ? 'block text-christmas-gold' : 'block'}>
-                {l.text || ' '}
-              </span>
-            ))}
-          </pre>
+          {scrolling && (
+            <pre
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 overflow-hidden font-mono text-[10px] leading-snug whitespace-pre text-christmas-snow/30 sm:text-[13px] lg:text-[15px]"
+            >
+              {snow(flakes, frame)}
+            </pre>
+          )}
+          <div
+            className={scrolling ? 'absolute inset-x-0 top-[30%] credits-roll' : undefined}
+            style={scrolling ? { animationPlayState: paused ? 'paused' : 'running' } : undefined}
+          >
+            <pre className="relative mx-auto w-fit px-2 py-4 font-mono text-[10px] leading-snug whitespace-pre text-christmas-snow [text-shadow:0_1px_6px_rgb(0_0_0/0.8)] sm:text-[13px] lg:text-[15px]">
+              {text.map((l, i) => (
+                <span key={i} className={l.gold ? 'block text-christmas-gold' : 'block'}>
+                  {l.text || ' '}
+                </span>
+              ))}
+            </pre>
+          </div>
         </div>
       </div>
 
