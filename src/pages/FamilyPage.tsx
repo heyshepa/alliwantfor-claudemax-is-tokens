@@ -174,7 +174,7 @@ function Preparation({ d, reload }: { d: FamilyDetail; reload: () => void }) {
         </Label>
         {others.length > 0 && (
           <fieldset className="mt-3">
-            <legend className="mb-1 text-sm font-semibold">Mes refus (secrets)</legend>
+            <legend className="mb-1 text-sm font-semibold">Personne que je déteste (secret)</legend>
             <div className="flex flex-wrap gap-2">
               {others.map((m) => (
                 <Chip
