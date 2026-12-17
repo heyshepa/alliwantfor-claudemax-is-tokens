@@ -35,7 +35,7 @@ export function Envelope({
     >
       <div
         ref={ref}
-        className="relative mx-auto aspect-[1.55] w-full max-w-[420px] transition-transform duration-500 ease-(--ease-out-quint) [transform-style:preserve-3d]"
+        className="relative mx-auto aspect-[1.55] w-full max-w-(--env-w,420px) transition-transform duration-500 ease-(--ease-out-quint) [transform-style:preserve-3d]"
       >
         {/* carte qui sort */}
         <div

@@ -139,8 +139,12 @@ function Header() {
             <NavLink to="/connexion" className={link}>
               Connexion
             </NavLink>
-            <Link to="/inscription" className="rounded-xl glow-red px-4 py-2 text-sm font-semibold">
-              Créer un compte
+            <Link
+              to="/inscription"
+              className="rounded-xl glow-red px-4 py-2 text-sm font-semibold whitespace-nowrap"
+            >
+              <span className="sm:hidden">S’inscrire</span>
+              <span className="hidden sm:inline">Créer un compte</span>
             </Link>
           </>
         )}

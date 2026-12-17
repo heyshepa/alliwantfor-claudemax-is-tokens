@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link, Navigate } from 'react-router'
 import { useAuth, PageLoader } from '@/components/AuthProvider'
 import { Envelope } from '@/components/Envelope'
@@ -18,6 +19,37 @@ const STEPS = [
   ],
 ] as const
 
+// Démo du geste signature : l'enveloppe s'ouvre au clic sur un destinataire d'exemple.
+function EnvelopeDemo() {
+  const [open, setOpen] = useState(false)
+  return (
+    <div className="animate-rise [animation-delay:150ms]">
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-pressed={open}
+        aria-label={open ? 'Refermer l’enveloppe d’exemple' : 'Ouvrir l’enveloppe d’exemple'}
+        className="block w-full cursor-pointer rounded-3xl pt-20 outline-none focus-visible:ring-2 focus-visible:ring-christmas-gold md:pt-32"
+      >
+        <Envelope open={open} tilt className="[--env-w:300px] md:[--env-w:500px]">
+          <span className="text-xs text-ink-soft md:text-sm">Tu offres un cadeau à</span>
+          <span className="mt-1 font-display text-2xl font-bold text-christmas-red md:text-4xl">
+            Tante Odile
+          </span>
+          <span className="mt-1 text-[11px] text-ink-soft md:text-xs">
+            Jardinage · Lecture · Thé
+          </span>
+        </Envelope>
+      </button>
+      <p className="mt-5 text-center text-sm text-moon">
+        {open
+          ? 'Voilà ce que voit un père Noël qui a mérité son destinataire.'
+          : 'Touche l’enveloppe : c’est ce qui arrive quand l’énigme est résolue.'}
+      </p>
+    </div>
+  )
+}
+
 export function HomePage() {
   const { user, loading } = useAuth()
   if (loading) return <PageLoader />
@@ -25,12 +57,12 @@ export function HomePage() {
 
   return (
     <div className="space-y-24 sm:space-y-32">
-      <section className="grid items-center gap-12 pt-6 md:grid-cols-[1.35fr_1fr] md:pt-14">
+      <section className="grid items-center gap-6 pt-6 md:grid-cols-[1.1fr_1fr] md:gap-12 md:pt-14">
         <div className="animate-rise">
           <h1 className="font-display text-[clamp(2.6rem,6vw,4.75rem)] leading-[0.98] font-bold tracking-[-0.03em] text-white">
             Un père Noël chacun.
             <span className="mt-1 block text-christmas-gold italic">
-              Encore faut-il le mériter.
+              Encore <span className="whitespace-nowrap">faut-il</span> le mériter.
             </span>
           </h1>
           <p className="mt-6 max-w-[34rem] text-lg leading-relaxed text-moon">
@@ -53,7 +85,7 @@ export function HomePage() {
             </Link>
           </div>
         </div>
-        <Envelope open={false} tilt className="animate-rise [animation-delay:150ms]" />
+        <EnvelopeDemo />
       </section>
 
       <section className="grid gap-10 md:grid-cols-[0.8fr_1.2fr]">
