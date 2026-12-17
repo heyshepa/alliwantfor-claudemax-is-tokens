@@ -173,7 +173,16 @@ export function Bunny() {
   const parts = useRef<P[]>([])
   const fx = useRef<Fx[]>([])
   const shells = useRef<Shell[]>([])
+  const pendingRespect = useRef(new Set<number>())
   const fireRef = useRef<(x: number, y: number) => void>(() => {})
+
+  useEffect(() => {
+    const pending = pendingRespect.current
+    return () => {
+      for (const timer of pending) window.clearTimeout(timer)
+      pending.clear()
+    }
+  }, [])
 
   useEffect(() => {
     if (!hunt && weapon) setWeapon(null)
@@ -443,16 +452,16 @@ export function Bunny() {
   }
 
   /** Secoue la page (pas en mouvement réduit). */
-  const shake = (px: number) => {
+  const shake = (px: number, fullScreen = false) => {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    const m = document.querySelector('main')
-    if (!m) return
+    const target = fullScreen ? document.body : document.querySelector('main')
+    if (!target) return
     const frames: Keyframe[] = []
     for (let i = 0; i <= 8; i++) {
       const d = px * (1 - i / 8)
       frames.push({ transform: `translate(${rand(-d, d)}px, ${rand(-d, d)}px)` })
     }
-    m.animate(frames, { duration: 450, easing: 'ease-out' })
+    target.animate(frames, { duration: fullScreen ? 700 : 450, easing: 'ease-out' })
   }
 
   /** Flèche dessinée de la pointe vers l'empennage. */
@@ -605,7 +614,7 @@ export function Bunny() {
     }
     sparks(x, y, 50, tint === 'green' ? 'rgb(170,255,150)' : 'rgb(255,215,140)')
     if (w.effect === 'confetti' || w.effect === 'rainbow') confetti(x, y, 60)
-    shake(Math.min(18, 3 + R / 16))
+    shake(w.special === 'respect' ? 42 : Math.min(18, 3 + R / 16), w.special === 'respect')
     // cratère de suie irrégulier
     const c = canvas.current?.getContext('2d')
     if (c) {
@@ -701,15 +710,23 @@ export function Bunny() {
         if (!impact(px, py, w.radius, w.dmg, w)) bulletHole(px, py)
       }
     } else if (w.kind === 'explode') {
-      shells.current.push({
-        x0: gx,
-        y0: gy,
-        x1: x,
-        y1: y,
-        t0: performance.now(),
-        dur: Math.max(60, w.delay),
-        w,
-      })
+      const launchBomb = () =>
+        shells.current.push({
+          x0: gx,
+          y0: gy,
+          x1: x,
+          y1: y,
+          t0: performance.now(),
+          dur: Math.max(60, w.delay),
+          w,
+        })
+      if (w.special === 'respect') {
+        const timer = window.setTimeout(() => {
+          pendingRespect.current.delete(timer)
+          launchBomb()
+        }, 1000)
+        pendingRespect.current.add(timer)
+      } else launchBomb()
     } else if (w.kind === 'stream') {
       for (let i = 0; i < 5; i++)
         flame(x + rand(-w.radius / 2, w.radius / 2), y + rand(-w.radius / 3, w.radius / 3))
