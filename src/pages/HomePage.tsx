@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, Navigate } from 'react-router'
 import { useAuth, PageLoader } from '@/components/AuthProvider'
 import { Envelope } from '@/components/Envelope'
+import { ChimneyScene } from '@/components/ChimneyScene'
 
 const STEPS = [
   [
@@ -56,34 +57,20 @@ export function HomePage() {
   if (user) return <Navigate to="/familles" replace />
 
   return (
-    <div className="space-y-24 sm:space-y-32">
-      <section className="grid items-center gap-6 pt-6 md:grid-cols-[1.1fr_1fr] md:gap-12 md:pt-14">
-        <div className="animate-rise">
-          <h1 className="font-display text-[clamp(2.6rem,6vw,4.75rem)] leading-[0.98] font-bold tracking-[-0.03em] text-white">
-            Un père Noël chacun.
-            <span className="mt-1 block text-christmas-gold italic">
-              Encore <span className="whitespace-nowrap">faut-il</span> le mériter.
-            </span>
-          </h1>
-          <p className="mt-6 max-w-[34rem] text-lg leading-relaxed text-moon">
-            Le tirage au sort de pères Noël pour les familles trop nombreuses. Chaque père Noël
-            cache le nom de son destinataire derrière une énigme : tant qu’elle n’est pas résolue,
-            même lui ne sait pas à qui il offre.
+    <div className="-mt-[calc(var(--hdr,4.25rem)+1.5rem)] space-y-24 sm:space-y-32">
+      <ChimneyScene />
+
+      <section className="grid items-center gap-6 md:grid-cols-[1fr_1.1fr] md:gap-12">
+        <div>
+          <h2 className="font-display text-4xl leading-tight font-bold tracking-tight text-white sm:text-5xl">
+            Ce qu’il découvre
+            <br />
+            quand il l’a mérité.
+          </h2>
+          <p className="mt-5 max-w-[30rem] text-lg leading-relaxed text-moon">
+            Le nom reste scellé sur le serveur. L’enveloppe ne s’ouvre que lorsque son destinataire
+            a résolu l’énigme.
           </p>
-          <div className="mt-9 flex flex-wrap items-center gap-3">
-            <Link
-              to="/inscription"
-              className="inline-flex h-12 items-center rounded-xl glow-red px-6 font-semibold transition-[filter] hover:brightness-110"
-            >
-              Organiser le Noël de ma famille
-            </Link>
-            <Link
-              to="/connexion"
-              className="inline-flex h-12 items-center rounded-xl px-5 font-semibold text-moon transition-colors hover:text-white"
-            >
-              J’ai déjà un compte
-            </Link>
-          </div>
         </div>
         <EnvelopeDemo />
       </section>
