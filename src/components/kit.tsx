@@ -252,7 +252,8 @@ export function Empty({
 }
 
 export function ErrorText({ children }: { children?: ReactNode }) {
-  if (!children) return null
+  // vide si aucun texte (y compris un tableau d’enfants tous vides)
+  if (!children || (Array.isArray(children) && !children.some(Boolean))) return null
   return (
     <p
       role="alert"

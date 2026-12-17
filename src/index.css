@@ -463,6 +463,10 @@
   &::placeholder {
     color: oklch(0.24 0.05 260 / 0.38);
   }
+  &[aria-invalid='true'] {
+    border-color: var(--color-christmas-red);
+    background: oklch(0.97 0.02 25);
+  }
   &:focus {
     border-color: var(--color-christmas-red);
     box-shadow: 3px 3px 0 var(--color-christmas-gold);

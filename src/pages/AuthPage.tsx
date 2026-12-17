@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
+import { Eye, EyeOff } from 'lucide-react'
 import { useAuth } from '@/components/AuthProvider'
 import { useToast } from '@/components/Toaster'
 import { Btn, Card, ErrorText, Label } from '@/components/kit'
-import { api, type User } from '@/lib/api'
+import { api, ApiError, type User } from '@/lib/api'
 
 // Une seule page pour la connexion et l'inscription
 export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
@@ -17,13 +18,30 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   const [form, setForm] = useState({ name: '', email: '', password: '' })
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  // champ fautif, pour l'encadrer en rouge ; et mot de passe affiché en clair ou non
+  const [bad, setBad] = useState<'' | keyof typeof form | 'login'>('')
+  const [showPass, setShowPass] = useState(false)
 
   if (user) return <Navigate to={next} replace />
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
+    // nos propres vérifications (le formulaire est en noValidate) : le message s'affiche
+    // toujours dans la page, au lieu d'une bulle du navigateur facile à rater
+    const fail = (field: typeof bad, msg: string) => {
+      setBad(field)
+      setError(msg)
+    }
+    if (!isLogin && !form.name.trim()) return fail('name', 'Indique ton prénom.')
+    if (!form.email.trim()) return fail('email', 'Indique ton adresse e-mail.')
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim()))
+      return fail('email', `« ${form.email.trim()} » n’est pas une adresse e-mail valide.`)
+    if (!form.password) return fail('password', 'Indique ton mot de passe.')
+    if (!isLogin && form.password.length < 6)
+      return fail('password', 'Le mot de passe doit faire au moins 6 caractères.')
     setBusy(true)
     setError('')
+    setBad('')
     try {
       const r = await api<{ user: User }>(
         'POST',
@@ -34,13 +52,22 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
       toast(isLogin ? `Connecté : ${r.user.name}` : `Compte créé : ${r.user.name}`)
       navigate(next, { replace: true })
     } catch (err) {
-      setError((err as Error).message)
+      if (isLogin && err instanceof ApiError && err.status === 401) {
+        fail('login', 'Aucun compte ne correspond à cet e-mail et ce mot de passe.')
+      } else {
+        setError((err as Error).message)
+      }
     } finally {
       setBusy(false)
     }
   }
-  const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) =>
+  const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => {
     setForm({ ...form, [k]: e.target.value })
+    if (error) {
+      setError('')
+      setBad('')
+    }
+  }
   const q = params.get('next') ? `?next=${encodeURIComponent(next)}` : ''
 
   return (
@@ -49,7 +76,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
         {isLogin ? 'Connexion' : 'Inscription'}
       </h1>
       <Card>
-        <form onSubmit={submit} className="grid gap-2">
+        <form onSubmit={submit} noValidate className="grid gap-2">
           {!isLogin && (
             <Label label="Prénom">
               <input
@@ -57,6 +84,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
                 required
                 maxLength={40}
                 autoComplete="given-name"
+                aria-invalid={bad === 'name' || undefined}
                 value={form.name}
                 onChange={set('name')}
               />
@@ -68,22 +96,53 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
               type="email"
               required
               autoComplete="email"
+              aria-invalid={bad === 'email' || bad === 'login' || undefined}
               value={form.email}
               onChange={set('email')}
             />
           </Label>
           <Label label="Mot de passe" hint={isLogin ? undefined : '(6 caractères minimum)'}>
-            <input
-              className="field"
-              type="password"
-              required
-              minLength={isLogin ? 1 : 6}
-              autoComplete={isLogin ? 'current-password' : 'new-password'}
-              value={form.password}
-              onChange={set('password')}
-            />
+            <span className="relative block">
+              <input
+                className="field pr-12"
+                type={showPass ? 'text' : 'password'}
+                required
+                minLength={isLogin ? 1 : 6}
+                autoComplete={isLogin ? 'current-password' : 'new-password'}
+                aria-invalid={bad === 'password' || bad === 'login' || undefined}
+                value={form.password}
+                onChange={set('password')}
+              />
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.preventDefault() // reste dans le label sans renvoyer le focus au champ
+                  setShowPass((v) => !v)
+                }}
+                aria-label={showPass ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
+                aria-pressed={showPass}
+                title={showPass ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
+                className="absolute inset-y-0 right-0 grid w-11 place-items-center text-ink-soft transition-colors hover:text-christmas-red focus-visible:text-christmas-red focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-christmas-gold"
+              >
+                {showPass ? (
+                  <EyeOff className="size-5" aria-hidden="true" />
+                ) : (
+                  <Eye className="size-5" aria-hidden="true" />
+                )}
+              </button>
+            </span>
           </Label>
-          <ErrorText>{error}</ErrorText>
+          <ErrorText>
+            {error || null}
+            {error && bad === 'login' && (
+              <>
+                {' '}
+                <Link to={'/inscription' + q} className="underline underline-offset-2">
+                  Créer un compte ?
+                </Link>
+              </>
+            )}
+          </ErrorText>
           <Btn size="lg" loading={busy}>
             {isLogin ? 'Entrer' : 'Créer mon compte'}
           </Btn>
