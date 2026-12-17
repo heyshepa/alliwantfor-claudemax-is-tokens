@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useToast } from '@/components/Toaster'
-import { useHunt } from '@/lib/hunt'
 import { cn } from '@/lib/utils'
+import { LauncherGame } from '@/components/LauncherGame'
 
 const POSITIONS = [
   { className: 'top-[18%] left-[8%]', x: 0.08, y: 0.18 },
@@ -32,42 +32,49 @@ function nextPosition(current: number) {
 
 export function ChaseGift() {
   const toast = useToast()
-  const hunting = useHunt()
   const [visible, setVisible] = useState(false)
   const [position, setPosition] = useState(5)
   const [attempts, setAttempts] = useState(0)
   const [opened, setOpened] = useState(false)
+  const [gameOpen, setGameOpen] = useState(false)
 
   useEffect(() => {
     const timer = window.setTimeout(() => setVisible(true), 2500)
     return () => window.clearTimeout(timer)
   }, [])
-
-  if (!visible || hunting) return null
+  if (!visible) return null
 
   return (
-    <button
-      type="button"
-      disabled={opened}
-      aria-label={opened ? 'Cadeau ouvert' : `Attraper le cadeau, essai ${attempts + 1}`}
-      onClick={() => {
-        if (Math.random() < 0.5) {
-          setPosition(nextPosition)
-          toast(MESSAGES[attempts % MESSAGES.length])
-          setAttempts(attempts + 1)
-        } else {
-          setOpened(true)
-          toast('Le cadeau est ouvert !')
+    <>
+      <button
+        type="button"
+        aria-label={
+          opened ? 'Jouer au lancer du père Noël' : `Attraper le cadeau, essai ${attempts + 1}`
         }
-      }}
-      className={cn(
-        'fixed z-40 grid size-14 animate-pop place-items-center border-0 bg-transparent p-0 drop-shadow-[3px_4px_0_var(--color-christmas-night)] motion-reduce:animate-none',
-        !opened && 'cursor-pointer hover:scale-110 active:scale-90',
-        POSITIONS[position].className,
-      )}
-    >
-      {opened ? <OpenGift /> : <ClosedGift />}
-    </button>
+        onClick={() => {
+          if (opened) {
+            setGameOpen(true)
+            return
+          }
+          if (Math.random() < 0.5) {
+            setPosition(nextPosition)
+            toast(MESSAGES[attempts % MESSAGES.length])
+            setAttempts(attempts + 1)
+          } else {
+            setOpened(true)
+            setGameOpen(true)
+          }
+        }}
+        className={cn(
+          'fixed z-40 grid size-14 animate-pop place-items-center border-0 bg-transparent p-0 drop-shadow-[3px_4px_0_var(--color-christmas-night)] motion-reduce:animate-none',
+          !opened && 'cursor-pointer hover:scale-110 active:scale-90',
+          POSITIONS[position].className,
+        )}
+      >
+        {opened ? <OpenGift /> : <ClosedGift />}
+      </button>
+      {gameOpen && <LauncherGame onClose={() => setGameOpen(false)} />}
+    </>
   )
 }
 
