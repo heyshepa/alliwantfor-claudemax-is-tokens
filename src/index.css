@@ -551,6 +551,14 @@
 }
 
 @layer base {
+  /* Curseur d'insertion noir dans tous les champs (scroll-craft le met à la couleur d'accent,
+     verte, sur :root). Une règle sur l'élément lui-même l'emporte sur cet héritage. */
+  input,
+  textarea,
+  select,
+  [contenteditable] {
+    caret-color: oklch(0.15 0 0);
+  }
   ::selection {
     background: oklch(0.82 0.15 85 / 0.55);
     color: var(--color-ink);
