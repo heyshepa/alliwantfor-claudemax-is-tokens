@@ -1,14 +1,17 @@
-// Le petit diable démarcheur (chaussette cachée du mode enfer) : en bas à gauche de chaque page,
+// Le petit diable démarcheur (chaussette cachée du mode enfer) : en bas à gauche des pages,
 // il propose de se refaire au blackjack. Un clic mène au casino des Enfers (/casino).
 // C'est notre croupier en version chibi (public/casino/mini-satan.webp, généré par IA).
 import { useLocation, useNavigate } from 'react-router'
 import { useHellMode } from '@/lib/hellMode'
 
+// Pages où il ne se montre pas : le casino (il y est déjà) et la connexion.
+const HIDDEN_ON = ['/casino', '/connexion']
+
 export function HellDealer() {
   const hell = useHellMode()
   const { pathname } = useLocation()
   const navigate = useNavigate()
-  if (!hell || pathname === '/casino') return null
+  if (!hell || HIDDEN_ON.includes(pathname)) return null
   return (
     <button
       type="button"
