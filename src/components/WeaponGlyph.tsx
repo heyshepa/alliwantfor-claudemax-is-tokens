@@ -71,6 +71,39 @@ export function WeaponGlyph({ kind, className }: { kind: Special; className?: st
           <circle cx="12" cy="14.8" r="1.1" fill="rgb(40,30,20)" />
         </>
       )}
+      {kind === 'kaiju' && (
+        <>
+          <clipPath id={`${clip}-k`}>
+            <circle cx="12" cy="12" r="10" />
+          </clipPath>
+          <image
+            href="/kaiju/pose-6.webp"
+            x="0"
+            y="1"
+            width="24"
+            height="24"
+            preserveAspectRatio="xMaxYMin slice"
+            clipPath={`url(#${clip}-k)`}
+          />
+          <circle cx="12" cy="12" r="10" fill="none" stroke="rgb(120,220,255)" strokeWidth="1.6" />
+        </>
+      )}
+      {kind === 'invoke' && (
+        <>
+          <clipPath id={`${clip}-i`}>
+            <circle cx="12" cy="12" r="10" />
+          </clipPath>
+          <image
+            href="/peres-noel/enfer/diable-1.webp"
+            x="2"
+            y="2"
+            width="20"
+            height="20"
+            clipPath={`url(#${clip}-i)`}
+          />
+          <circle cx="12" cy="12" r="10" fill="none" stroke="rgb(255,90,40)" strokeWidth="1.6" />
+        </>
+      )}
       {kind === 'pierre' && (
         <>
           <clipPath id={clip}>

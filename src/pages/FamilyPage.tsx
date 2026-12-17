@@ -19,6 +19,7 @@ import {
 import { PageLoader, useAuth } from '@/components/AuthProvider'
 import { useToast } from '@/components/Toaster'
 import { Envelope } from '@/components/Envelope'
+import { SantaSlot } from '@/components/SantaSlot'
 import { Avatar, Btn, Card, Chip, ConfirmBtn, ErrorText, Label } from '@/components/kit'
 import { api, ApiError, countdownLabel, frDate, type FamilyDetail, type Interest } from '@/lib/api'
 import { cn } from '@/lib/utils'
@@ -277,6 +278,7 @@ function Reveal({ d, reload }: { d: FamilyDetail; reload: () => void }) {
               >
                 Résoudre l’énigme
               </Link>
+              <SantaSlot />
             </>
           )
         ) : (
@@ -290,7 +292,11 @@ function Reveal({ d, reload }: { d: FamilyDetail; reload: () => void }) {
           <>
             <Envelope
               open={mis.solved}
-              className={mis.solved ? 'mt-20 mb-1 [--env-w:260px]' : 'mt-2 mb-1 [--env-w:260px]'}
+              className={
+                mis.solved
+                  ? 'mt-[calc(var(--env-w)*0.48)] mb-1 [--env-w:260px]'
+                  : 'mt-2 mb-1 [--env-w:260px]'
+              }
             >
               {mis.receiver && (
                 <>

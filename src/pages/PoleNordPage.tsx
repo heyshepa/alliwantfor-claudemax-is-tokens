@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { findEgg } from '@/lib/eggs'
 import { Gift } from 'lucide-react'
 import { Btn, Card } from '@/components/kit'
 
@@ -6,6 +7,7 @@ import { Btn, Card } from '@/components/kit'
 type Drop = { id: number; x: number; dur: number; hue: number }
 
 export function PoleNordPage() {
+  useEffect(() => findEgg('pole-nord'), [])
   const [time, setTime] = useState(0)
   const [score, setScore] = useState(0)
   const [best, setBest] = useState(() => Number(localStorage.getItem('sss-best') || 0))

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { findEgg } from '@/lib/eggs'
 import { Link } from 'react-router'
 import { Moon, Navigation, TriangleAlert } from 'lucide-react'
 import { Card } from '@/components/kit'
@@ -125,6 +126,7 @@ function useNow(reduced: boolean) {
 }
 
 export function RadarPage() {
+  useEffect(() => findEgg('radar'), [])
   const [reduced] = useState(
     () =>
       typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches,

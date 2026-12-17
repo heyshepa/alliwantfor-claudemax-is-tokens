@@ -65,6 +65,8 @@ export function QuestPage() {
         window.dispatchEvent(new Event('santa:sleigh'))
       } else {
         setWrong((w) => w + 1)
+        // un père Noël surgit et secoue la tête ; diabolique à partir de la 3e erreur
+        window.dispatchEvent(new CustomEvent('santa:spy', { detail: { evil: wrong + 1 >= 3 } }))
         if (r.hint && !q.hint) toast('Un indice de secours vient d’apparaître.')
       }
     } catch (err) {

@@ -35,7 +35,16 @@ export type Base = {
 
 /** comportement à part des armes spéciales */
 export type Special =
-  'holy' | 'bfg' | 'gravity' | 'portal' | 'raygun' | 'sheep' | 'respect' | 'pierre'
+  | 'holy'
+  | 'bfg'
+  | 'gravity'
+  | 'portal'
+  | 'raygun'
+  | 'sheep'
+  | 'respect'
+  | 'pierre'
+  | 'invoke'
+  | 'kaiju'
 
 export type Effect = 'freeze' | 'burn' | 'poison' | 'chain' | 'confetti' | 'rainbow' | null
 
@@ -262,6 +271,24 @@ export const SAINTE_GRENADE = special(
   'rgb(255,214,90)',
 )
 
+/** Arme de la chasse : un père Noël diabolique tombe du ciel sur la cible (onde de choc). */
+export const INVOCATION = special(
+  {
+    id: 'invocation',
+    name: 'Invocation du père Noël',
+    g: 'f',
+    kind: 'explode',
+    dmg: 380,
+    rate: 1800,
+    radius: 26,
+    blast: 260,
+    delay: 900,
+    knock: 2600,
+  },
+  'invoke',
+  'rgb(255,90,40)',
+)
+
 export type Secret = {
   game: string
   words: string[]
@@ -383,6 +410,31 @@ export const SECRETS: Secret[] = [
         },
         'sheep',
         'rgb(245,245,240)',
+      ),
+    ],
+  },
+  {
+    // Un kaïju original (pas le vrai Godzilla) : taper « godzilla ».
+    game: 'Godzilla',
+    words: ['godzilla'],
+    hint: 'Le roi des monstres, sorti de la mer en 1954.',
+    what: 'le nom du roi des monstres',
+    weapons: [
+      special(
+        {
+          id: 'kaiju',
+          name: 'Kaïju des neiges',
+          g: 'm',
+          kind: 'explode',
+          dmg: 400,
+          rate: 11500,
+          radius: 30,
+          blast: 340,
+          delay: 1200,
+          knock: 3000,
+        },
+        'kaiju',
+        'rgb(120,220,255)',
       ),
     ],
   },
