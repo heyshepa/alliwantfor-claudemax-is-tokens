@@ -66,7 +66,13 @@ function Shell() {
         hidden={hunt}
         className="relative z-10 border-t border-white/8 px-3 py-2 text-center font-mono text-xs text-moon/70"
       >
-        Escape Santa Corp™
+        Escape Santa Corp™ ·{' '}
+        <Link
+          to="/credits"
+          className="underline-offset-4 hover:text-christmas-gold hover:underline"
+        >
+          Crédits
+        </Link>
       </footer>
     </div>
   )
