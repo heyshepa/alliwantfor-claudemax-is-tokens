@@ -155,6 +155,8 @@ export type Quest = {
   has_hint: boolean
   solved: boolean
   correct?: boolean
+  /** fin du compte à rebours (ms depuis 1970), sur certaines énigmes seulement */
+  deadline?: number
 }
 
 export type Notification = {

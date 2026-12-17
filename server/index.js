@@ -15,8 +15,8 @@ import {
   requireAuth,
   requireSuperadmin,
 } from './auth.js'
-import { computeDraw, diagnose } from './draw.js'
-import { TYPES, TEMPLATES, check, cooldownFor } from './riddles.js'
+import { computeDraw, diagnose, detested } from './draw.js'
+import { TYPES, TEMPLATES, check, cooldownFor, DECOYS, DECOY_SECONDS } from './riddles.js'
 import { notify, notifyMany } from './notify.js'
 
 const PORT = Number(process.env.PORT || 3001)
@@ -364,7 +364,18 @@ app.get('/api/families/:id', requireAuth, loadFamily, (req, res) => {
           }
         : null,
     }
-    if (fam.status === 'drawn') {
+    const decoy = fam.status === 'drawn' ? decoyOf(me.id) : null
+    if (decoy) {
+      // Écarté du tirage : on lui montre exactement ce que voit un membre normal
+      out.me.incoming = {
+        title: DECOYS[decoy.riddle_idx].title,
+        type: 'coin_du_feu',
+        solved: false,
+        attempts: decoy.attempts,
+        gift_ready: false,
+      }
+      out.me.mission = { solved: false, attempts: 0, gift_ready: false, receiver: null }
+    } else if (fam.status === 'drawn') {
       // L'énigme que je dois résoudre (sans dire qui l'a écrite)
       const inc = db
         .prepare(
@@ -409,10 +420,15 @@ app.get('/api/families/:id', requireAuth, loadFamily, (req, res) => {
     out.admin = { invite_code: fam.invite_code }
     if (fam.status === 'open') {
       // Diagnostic anonyme : on dit qui risque de rester sans père Noël, jamais qui a refusé qui
-      const ids = members.map((m) => m.id)
-      const d = diagnose(ids, forbiddenSet(fam.id))
+      const fb = forbiddenSet(fam.id)
+      const out_ = detested(
+        members.map((m) => m.id),
+        fb,
+      )
+      const ids = members.map((m) => m.id).filter((id) => !out_.has(id))
+      const d = diagnose(ids, fb)
       const alerts = []
-      for (const m of members) {
+      for (const m of members.filter((x) => !out_.has(x.id))) {
         const santas = d.possibleSantas.get(m.id)
         const recv = d.possibleReceivers.get(m.id)
         if (ids.length >= 2 && santas === 0)
@@ -447,7 +463,8 @@ app.get('/api/families/:id', requireAuth, loadFamily, (req, res) => {
           'SELECT COUNT(*) AS total, COUNT(solved_at) AS solved, SUM(gift_ready) AS ready FROM assignments WHERE family_id = ?',
         )
         .get(fam.id)
-      out.admin.progress = { total: p.total, solved: p.solved, gifts_ready: p.ready || 0 }
+      const fakes = db.prepare('SELECT COUNT(*) AS n FROM decoys WHERE family_id = ?').get(fam.id).n
+      out.admin.progress = { total: p.total + fakes, solved: p.solved, gifts_ready: p.ready || 0 }
     }
   }
   res.json(out)
@@ -561,7 +578,41 @@ function questState(asg, riddle) {
 const incomingOf = (memberId) =>
   db.prepare('SELECT * FROM assignments WHERE receiver_member_id = ?').get(memberId)
 
+const decoyOf = (memberId) => db.prepare('SELECT * FROM decoys WHERE member_id = ?').get(memberId)
+/** Fausse énigme : même forme qu'une vraie, plus un compte à rebours de 2 h dès la première ouverture. */
+function decoyState(d) {
+  const wait = Math.max(
+    0,
+    Math.ceil((d.last_attempt_at || 0) / 1000 + cooldownFor(d.attempts) - Date.now() / 1000),
+  )
+  const t = TYPES.coin_du_feu
+  return {
+    type: 'coin_du_feu',
+    type_label: t.label,
+    icon: t.icon,
+    title: DECOYS[d.riddle_idx].title,
+    public: { question: DECOYS[d.riddle_idx].question },
+    attempts: d.attempts,
+    wait_seconds: wait,
+    hint: null,
+    has_hint: false,
+    solved: false,
+    deadline: (d.revealed_at || Date.now()) + DECOY_SECONDS * 1000,
+  }
+}
+
 app.get('/api/families/:id/quest', requireAuth, loadFamily, requireMember, (req, res) => {
+  const decoy = req.fam.status === 'drawn' && decoyOf(req.me.id)
+  if (decoy) {
+    if (!decoy.revealed_at) {
+      decoy.revealed_at = Date.now()
+      db.prepare('UPDATE decoys SET revealed_at = ? WHERE member_id = ?').run(
+        decoy.revealed_at,
+        decoy.member_id,
+      )
+    }
+    return res.json(decoyState(decoy))
+  }
   const asg = incomingOf(req.me.id)
   if (!asg) return bad(res, "Le tirage n'a pas encore eu lieu.", 404)
   const riddle = db.prepare('SELECT * FROM riddles WHERE member_id = ?').get(asg.giver_member_id)
@@ -574,6 +625,20 @@ app.post(
   loadFamily,
   requireMember,
   h((req, res) => {
+    const decoy = req.fam.status === 'drawn' && decoyOf(req.me.id)
+    if (decoy) {
+      // aucune réponse n'est juste ; on fait attendre comme pour une vraie énigme
+      const wait = decoyState(decoy).wait_seconds
+      if (wait > 0)
+        return res.status(429).json({
+          error: `Les rennes reprennent leur souffle… réessaie dans ${wait} s.`,
+          wait_seconds: wait,
+        })
+      db.prepare(
+        'UPDATE decoys SET attempts = attempts + 1, last_attempt_at = ? WHERE member_id = ?',
+      ).run(Date.now(), decoy.member_id)
+      return res.json({ correct: false, ...decoyState(decoyOf(decoy.member_id)) })
+    }
     const asg = incomingOf(req.me.id)
     if (!asg) return bad(res, "Le tirage n'a pas encore eu lieu.", 404)
     const riddle = db.prepare('SELECT * FROM riddles WHERE member_id = ?').get(asg.giver_member_id)
@@ -725,10 +790,15 @@ app.post(
     const missing = members.filter((m) => !m.has_riddle)
     if (missing.length)
       return bad(res, `Énigme manquante pour : ${missing.map((m) => m.name).join(', ')}.`)
-    const result = computeDraw(
+    const fb = forbiddenSet(req.fam.id)
+    // détesté par plus de la moitié des autres : écarté du tirage, fausse énigme à la place
+    const out_ = detested(
       members.map((m) => m.id),
-      forbiddenSet(req.fam.id),
+      fb,
     )
+    const players = members.filter((m) => !out_.has(m.id)).map((m) => m.id)
+    if (players.length < 2) return bad(res, 'Pas assez de membres pour un tirage.', 409)
+    const result = computeDraw(players, fb)
     if (!result)
       return bad(
         res,
@@ -741,6 +811,11 @@ app.post(
         'INSERT INTO assignments(family_id, giver_member_id, receiver_member_id) VALUES (?, ?, ?)',
       )
       for (const [g, r] of result) ins.run(req.fam.id, g, r)
+      db.prepare('DELETE FROM decoys WHERE family_id = ?').run(req.fam.id)
+      const fake = db.prepare(
+        'INSERT INTO decoys(family_id, member_id, riddle_idx) VALUES (?, ?, ?)',
+      )
+      for (const id of out_) fake.run(req.fam.id, id, crypto.randomInt(DECOYS.length))
       db.prepare(
         "UPDATE families SET status = 'drawn', drawn_at = datetime('now') WHERE id = ?",
       ).run(req.fam.id)
@@ -763,6 +838,7 @@ app.post(
   h((req, res) => {
     tx(() => {
       db.prepare('DELETE FROM assignments WHERE family_id = ?').run(req.fam.id)
+      db.prepare('DELETE FROM decoys WHERE family_id = ?').run(req.fam.id)
       db.prepare("UPDATE families SET status = 'open', drawn_at = NULL WHERE id = ?").run(
         req.fam.id,
       )
@@ -795,6 +871,14 @@ app.post('/api/families/:id/remind', requireAuth, loadFamily, requireFamilyAdmin
       )
       .all(req.fam.id)
       .map((r) => r.user_id)
+      .concat(
+        db
+          .prepare(
+            'SELECT m.user_id FROM decoys d JOIN members m ON m.id = d.member_id WHERE d.family_id = ?',
+          )
+          .all(req.fam.id)
+          .map((r) => r.user_id),
+      )
     notifyMany(
       targets,
       `🧩 Ton père Noël attend toujours que tu résolves son énigme dans « ${req.fam.name} » !`,
