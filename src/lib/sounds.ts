@@ -25,6 +25,7 @@ export type Sound =
   | 'rayons'
   | 'mouton'
   | 'sainte-grenade'
+  | 'lance-pierre'
 
 /** Écart minimal entre deux lectures du même son (rafales, lance-flammes), ms. */
 const GAP: Partial<Record<Sound, number>> = {
@@ -33,6 +34,7 @@ const GAP: Partial<Record<Sound, number>> = {
   laser: 500,
   explosion: 120,
   'explosion-petite': 90,
+  'lance-pierre': 3600, // la phrase entière, sans se couper
 }
 
 const bank = new Map<Sound, HTMLAudioElement>()
@@ -88,6 +90,10 @@ export function shotSound(w: Weapon): Sound | null {
       return 'rayons'
     case 'sheep':
       return 'mouton'
+    case 'respect':
+      return 'roquettes'
+    case 'pierre':
+      return 'lance-pierre'
   }
   switch (w.base.id) {
     case 'pistolet':

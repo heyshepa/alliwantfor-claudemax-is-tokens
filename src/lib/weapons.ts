@@ -34,7 +34,8 @@ export type Base = {
 }
 
 /** comportement à part des armes spéciales */
-export type Special = 'holy' | 'bfg' | 'gravity' | 'portal' | 'raygun' | 'sheep'
+export type Special =
+  'holy' | 'bfg' | 'gravity' | 'portal' | 'raygun' | 'sheep' | 'respect' | 'pierre'
 
 export type Effect = 'freeze' | 'burn' | 'poison' | 'chain' | 'confetti' | 'rainbow' | null
 
@@ -251,7 +252,14 @@ export const SAINTE_GRENADE = special(
   'rgb(255,214,90)',
 )
 
-export type Secret = { game: string; words: string[]; hint: string; weapons: Weapon[] }
+export type Secret = {
+  game: string
+  words: string[]
+  hint: string
+  weapons: Weapon[]
+  /** ce qu'il faut taper, dans la ligne verrouillée (par défaut : le nom du jeu) */
+  what?: string
+}
 
 /** Armes cachées : on tape le nom du jeu pour les débloquer. */
 export const SECRETS: Secret[] = [
@@ -348,6 +356,7 @@ export const SECRETS: Secret[] = [
     words: ['worms'],
     hint: 'Des vers de terre en guerre, chacun son tour.',
     weapons: [
+      SAINTE_GRENADE,
       special(
         {
           id: 'mouton',
@@ -364,6 +373,51 @@ export const SECRETS: Secret[] = [
         },
         'sheep',
         'rgb(245,245,240)',
+      ),
+    ],
+  },
+  {
+    // Code de la formation : taper « uha 4.0 » (ou « uha40 »).
+    game: 'UHA 4.0',
+    words: ['uha40'],
+    hint: 'La formation de l’Université de Haute-Alsace où ce site est né.',
+    what: 'le nom de la formation',
+    weapons: [
+      // À chaque lancer, « Il est où le respect ? » s'affiche au-dessus de la cible.
+      special(
+        {
+          id: 'bajram',
+          name: 'Lance-Bajram',
+          g: 'm',
+          kind: 'explode',
+          dmg: 230,
+          rate: 1100,
+          radius: 18,
+          blast: 190,
+          delay: 700,
+          arc: true,
+          knock: 2000,
+        },
+        'respect',
+        'rgb(255,200,60)',
+      ),
+      // Lance-Pierre : on lance Pierre lui-même, qui tourne sur lui-même en vol
+      special(
+        {
+          id: 'lance-pierre',
+          name: 'Lance-Pierre',
+          g: 'm',
+          kind: 'explode',
+          dmg: 210,
+          rate: 1300,
+          radius: 22,
+          blast: 180,
+          delay: 950,
+          arc: true,
+          knock: 2100,
+        },
+        'pierre',
+        'rgb(230,120,70)',
       ),
     ],
   },

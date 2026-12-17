@@ -11,12 +11,13 @@
 // (au plus MAX à l'écran). Taper « lapin » en fait venir un tout de suite. Tout est en 2D.
 // Images : bandes de 6 poses (public/lapin/*.webp), faites dans ChatGPT.
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { Undo2 } from 'lucide-react'
 import { useToast } from '@/components/Toaster'
 import { Armory } from '@/components/Armory'
 import { switchHellMode } from '@/lib/hellMode'
-import { isHunting, setHunt } from '@/lib/hunt'
+import { isHunting, setHunt, useHunt } from '@/lib/hunt'
 import { play, preloadWeapon, shotSound } from '@/lib/sounds'
-import { SAINTE_GRENADE, SECRETS, WEAPONS, squash, type Weapon } from '@/lib/weapons'
+import { SECRETS, WEAPONS, squash, type Weapon } from '@/lib/weapons'
 
 import cadre from '../../public/lapin/cadre.json'
 
@@ -123,9 +124,20 @@ type Ctx = {
 }
 
 /** Le gestionnaire : arrivées, armes, tirs, sang et morceaux communs à tous les lapins. */
+/** Visage du Lance-Pierre, chargé à la première utilisation. */
+let pierre: HTMLImageElement | null = null
+function pierreImg() {
+  if (!pierre) {
+    pierre = new Image()
+    pierre.src = '/lapin/pierre.webp'
+  }
+  return pierre
+}
+
 export function Bunny() {
   const toast = useToast()
   const [ids, setIds] = useState<number[]>([])
+  const hunt = useHunt()
   const [weapon, setWeapon] = useState<Weapon | null>(null)
   // au calme, l'armurerie reste repliée en petit bouton ; la chasse l'ouvre
   const [armoryOpen, setArmoryOpen] = useState(isHunting)
@@ -154,6 +166,9 @@ export function Bunny() {
   const shells = useRef<Shell[]>([])
   const fireRef = useRef<(x: number, y: number) => void>(() => {})
 
+  useEffect(() => {
+    if (!hunt && weapon) setWeapon(null)
+  }, [hunt, weapon])
   useEffect(() => {
     weaponRef.current = weapon
     preloadWeapon(weapon)
@@ -645,6 +660,19 @@ export function Bunny() {
     panicUntil.current = performance.now() + PANIC_MS
     const snd = shotSound(w)
     if (snd) play(snd)
+    if (w.special === 'respect') {
+      // Lance-Bajram : la phrase culte s'affiche au-dessus de la cible
+      const margin = Math.min(W / 2, 230)
+      fx.current.push({
+        k: 'text',
+        x: clamp(x, margin, W - margin),
+        y: clamp(y - 70, 60, H - 20),
+        text: 'Il est où le respect ?',
+        life: 2.4,
+        max: 2.4,
+        color: 'rgb(255,200,60)',
+      })
+    }
     const color =
       w.effect === 'rainbow' ? `hsl(${(performance.now() / 4) % 360} 100% 65%)` : w.color
     if (w.special === 'portal') {
@@ -698,7 +726,7 @@ export function Bunny() {
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
     let last = 0
     const tick = () => {
-      if (off.current) return
+      if (off.current || wipe.current.on) return // pas de lapin pendant qu'on essuie la vitre
       const hunting = isHunting()
       if (!hunting && reduce) return // pas de surprise pour qui a réduit les animations
       const now = Date.now()
@@ -738,16 +766,29 @@ export function Bunny() {
       setUnlocked((l) => (l.includes(sct.game) ? l : [...l, sct.game]))
       setArmoryOpen(true)
       typedRef.current = ''
-      toast(`${sct.game} : ${sct.weapons.map((x) => x.name).join(', ')} débloqué dans l’armurerie.`)
+      toast(
+        sct.weapons.length
+          ? `${sct.game} : ${sct.weapons.map((x) => x.name).join(' et ')} ${sct.weapons.length > 1 ? 'débloqués' : 'débloqué'} dans l’armurerie.`
+          : `Code ${sct.game} accepté. Les armes spéciales arrivent bientôt.`,
+      )
     }
   }
   /** Code STOPPAQUES : plus aucun lapin, plus d'arrivées, page nettoyée. */
-  const stopAll = () => {
-    // fin de la chasse : le site revient (il redevient « Noël » une fois la vitre propre)
+  /**
+   * Fin de la chasse : le site revient (il redevient « Noël » une fois la vitre propre).
+   * calm = bouton « Revenir sur le site » : un seul lapin reviendra se promener ensuite ;
+   * sinon (code STOPPAQUES) plus aucun lapin.
+   */
+  const stopAll = (calm = false) => {
     backToNoel.current = isHunting()
     setHunt(false)
-    off.current = true
-    localStorage.setItem(OFF_KEY, '1')
+    off.current = !calm
+    if (calm) setArmoryOpen(false) // au calme, l'armurerie redevient un petit bouton
+    if (calm) localStorage.removeItem(OFF_KEY)
+    else localStorage.setItem(OFF_KEY, '1')
+    afterClean.current = calm
+      ? 'Vitre propre. Le site est revenu, et un lapin de Pâques aussi : ne le tue pas.'
+      : 'Vitre propre. Plus aucun lapin de Pâques. Tape « lapin » pour les faire revenir.'
     live.current.clear()
     handles.current.clear()
     count.current = 0
@@ -760,7 +801,11 @@ export function Bunny() {
     refreshScore()
     const d = dirt()
     if (d < 0.002) {
-      toast('Code accepté : plus aucun lapin de Pâques. Tape « lapin » pour les faire revenir.')
+      toast(
+        calm
+          ? 'Retour sur le site. Un seul lapin de Pâques reviendra : ne le tue pas.'
+          : 'Code accepté : plus aucun lapin de Pâques. Tape « lapin » pour les faire revenir.',
+      )
       leaveHell()
       return
     }
@@ -768,8 +813,13 @@ export function Bunny() {
     wipe.current = { on: true, start: d, last: null }
     setCleanPct(0)
     setCleaning(true)
-    toast('Code accepté : plus de lapins. Reste le sang : passe la raclette sur l’écran.')
+    toast(
+      calm
+        ? 'Plus de lapins. Avant de retrouver le site, passe la raclette sur le sang.'
+        : 'Code accepté : plus de lapins. Reste le sang : passe la raclette sur l’écran.',
+    )
   }
+  const afterClean = useRef('')
 
   /** Part de l'écran encore tachée (0..1), mesurée sur une vignette du canvas des taches. */
   const dirt = () => {
@@ -836,8 +886,7 @@ export function Bunny() {
     const cv = canvas.current
     cv?.getContext('2d')?.clearRect(0, 0, cv.width, cv.height)
     setCleaning(false)
-    if (announce)
-      toast('Vitre propre. Plus aucun lapin de Pâques. Tape « lapin » pour les faire revenir.')
+    if (announce) toast(afterClean.current)
   }
   const endCleanRef = useRef(endClean)
   endCleanRef.current = endClean
@@ -989,6 +1038,23 @@ export function Bunny() {
           f.arc(x, y, rr * 2, 0, Math.PI * 2)
           f.fill()
           f.globalCompositeOperation = 'source-over'
+        } else if (sw.special === 'pierre') {
+          // la tête de Pierre, ronde, qui tourne en vol
+          const img = pierreImg()
+          const rr = 22
+          f.save()
+          f.translate(x, y)
+          f.rotate((now - sh.t0) / 90)
+          f.beginPath()
+          f.arc(0, 0, rr, 0, Math.PI * 2)
+          f.clip()
+          if (img.complete) f.drawImage(img, -rr, -rr, rr * 2, rr * 2)
+          f.restore()
+          f.strokeStyle = 'rgb(230,120,70)'
+          f.lineWidth = 2.5
+          f.beginPath()
+          f.arc(x, y, 22, 0, Math.PI * 2)
+          f.stroke()
         } else if (sw.special === 'sheep') {
           f.fillStyle = 'rgb(245,245,240)'
           for (const [dx, dy, rr] of [
@@ -1364,9 +1430,11 @@ export function Bunny() {
     pointer.current.down = false
   }
 
-  const showArmory = !cleaning && (ids.length > 0 || !!weapon)
+  // Au calme (un seul lapin), pas d'armes : on ne peut que l'attraper et le lancer.
+  // Les armes n'arrivent qu'avec la chasse.
+  const showArmory = hunt && !cleaning && (ids.length > 0 || !!weapon)
+  // la Sainte Grenade fait partie des armes secrètes de Worms
   const available = [
-    SAINTE_GRENADE,
     ...SECRETS.filter((x) => unlocked.includes(x.game)).flatMap((x) => x.weapons),
     ...WEAPONS,
   ]
@@ -1452,6 +1520,16 @@ export function Bunny() {
           onPointerCancel={onUp}
           onPointerLeave={() => (pointer.current.x = -100)}
         />
+      )}
+      {hunt && !cleaning && (
+        <button
+          type="button"
+          onClick={() => stopRef.current(true)}
+          className="fixed top-3 left-3 z-[70] flex animate-rise items-center gap-2 border-2 border-christmas-gold bg-christmas-night px-3.5 py-2.5 text-sm font-semibold text-christmas-snow shadow-[4px_4px_0_var(--color-christmas-red)] transition-transform duration-150 ease-out hover:-translate-y-0.5 hover:text-christmas-gold active:translate-y-0"
+        >
+          <Undo2 className="size-4" aria-hidden="true" />
+          Revenir sur le site
+        </button>
       )}
       {showArmory && (
         <Armory
