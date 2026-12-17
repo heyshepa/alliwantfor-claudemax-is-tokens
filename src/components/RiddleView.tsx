@@ -9,7 +9,16 @@ export function caesar(text: string, shift: number) {
   })
 }
 
-export function RiddleView({ type, pub }: { type: RiddleType; pub: RiddlePublic }) {
+// data-no-hell : le mode enfer ne doit jamais réécrire le texte d'une énigme.
+export function RiddleView(props: { type: RiddleType; pub: RiddlePublic }) {
+  return (
+    <div data-no-hell>
+      <RiddleBody {...props} />
+    </div>
+  )
+}
+
+function RiddleBody({ type, pub }: { type: RiddleType; pub: RiddlePublic }) {
   switch (type) {
     case 'coin_du_feu':
     case 'quiz_traineau':

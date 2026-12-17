@@ -307,7 +307,10 @@ function Reveal({ d, reload }: { d: FamilyDetail; reload: () => void }) {
                   </div>
                 )}
                 {mis.receiver.wish_note && (
-                  <blockquote className="border-l-4 border-christmas-gold bg-christmas-gold/12 px-2 py-1 whitespace-pre-line text-ink">
+                  <blockquote
+                    data-no-hell
+                    className="border-l-4 border-christmas-gold bg-christmas-gold/12 px-2 py-1 whitespace-pre-line text-ink"
+                  >
                     {mis.receiver.wish_note}
                   </blockquote>
                 )}
