@@ -79,7 +79,7 @@ function Shell() {
 }
 
 function Header() {
-  const { user, unread, refresh } = useAuth()
+  const { user, unread, refresh, logout: signOut } = useAuth()
   const navigate = useNavigate()
   const toast = useToast()
   const clicks = useRef<number[]>([])
@@ -95,8 +95,7 @@ function Header() {
   }
 
   const logout = async () => {
-    await api('POST', '/api/auth/logout')
-    await refresh()
+    await signOut()
     toast('Tu es déconnecté. À bientôt sous le sapin.')
     navigate('/')
   }
