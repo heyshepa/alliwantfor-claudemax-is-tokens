@@ -3,6 +3,7 @@ import { Link, Navigate } from 'react-router'
 import { useAuth, PageLoader } from '@/components/AuthProvider'
 import { Envelope } from '@/components/Envelope'
 import { ChimneyScene } from '@/components/ChimneyScene'
+import { ChaseGift } from '@/components/ChaseGift'
 
 const STEPS = [
   [
@@ -58,6 +59,7 @@ export function HomePage() {
 
   return (
     <div className="-mt-[calc(var(--hdr,4.25rem)+1.5rem)] space-y-24 sm:space-y-32">
+      <ChaseGift />
       <ChimneyScene />
 
       <section className="grid items-center gap-6 md:grid-cols-[1fr_1.1fr] md:gap-12">

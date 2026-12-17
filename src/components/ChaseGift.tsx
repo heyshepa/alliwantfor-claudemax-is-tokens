@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useToast } from '@/components/Toaster'
+import { useHunt } from '@/lib/hunt'
 import { cn } from '@/lib/utils'
 
 const POSITIONS = [
@@ -31,35 +32,97 @@ function nextPosition(current: number) {
 
 export function ChaseGift() {
   const toast = useToast()
+  const hunting = useHunt()
   const [visible, setVisible] = useState(false)
   const [position, setPosition] = useState(5)
   const [attempts, setAttempts] = useState(0)
+  const [opened, setOpened] = useState(false)
 
   useEffect(() => {
     const timer = window.setTimeout(() => setVisible(true), 2500)
     return () => window.clearTimeout(timer)
   }, [])
 
-  if (!visible) return null
+  if (!visible || hunting) return null
 
   return (
     <button
       type="button"
-      aria-label={`Attraper le cadeau, essai ${attempts + 1}`}
+      disabled={opened}
+      aria-label={opened ? 'Cadeau ouvert' : `Attraper le cadeau, essai ${attempts + 1}`}
       onClick={() => {
-        setPosition(nextPosition)
-        toast(MESSAGES[attempts % MESSAGES.length])
-        setAttempts(attempts + 1)
+        if (Math.random() < 0.5) {
+          setPosition(nextPosition)
+          toast(MESSAGES[attempts % MESSAGES.length])
+          setAttempts(attempts + 1)
+        } else {
+          setOpened(true)
+          toast('Le cadeau est ouvert !')
+        }
       }}
       className={cn(
-        'fixed z-40 grid size-14 animate-pop cursor-pointer place-items-center border-4 border-christmas-night bg-christmas-red text-3xl shadow-[5px_5px_0_var(--color-christmas-gold)] hover:scale-110 active:scale-90 motion-reduce:animate-none',
+        'fixed z-40 grid size-14 animate-pop place-items-center border-0 bg-transparent p-0 drop-shadow-[3px_4px_0_var(--color-christmas-night)] motion-reduce:animate-none',
+        !opened && 'cursor-pointer hover:scale-110 active:scale-90',
         POSITIONS[position].className,
       )}
     >
-      <span aria-hidden="true">🎁</span>
-      <span className="absolute -bottom-6 left-1/2 -translate-x-1/2 border border-christmas-night bg-christmas-gold px-1 font-mono text-[10px] font-black whitespace-nowrap text-christmas-night uppercase">
-        {attempts ? 'Encore !' : 'Attrape !'}
-      </span>
+      {opened ? <OpenGift /> : <ClosedGift />}
     </button>
+  )
+}
+
+function ClosedGift() {
+  return (
+    <svg viewBox="0 0 64 64" className="size-14" aria-hidden="true">
+      <path
+        d="M9 27h46v31H9z"
+        fill="var(--color-christmas-red)"
+        stroke="var(--color-christmas-night)"
+        strokeWidth="2"
+      />
+      <path
+        d="M5 19h54v12H5z"
+        fill="var(--color-christmas-gold)"
+        stroke="var(--color-christmas-night)"
+        strokeWidth="2"
+      />
+      <path d="M28 19h8v39h-8z" fill="var(--color-christmas-gold)" />
+      <path
+        d="M31 19C13 20 14 7 23 8c5 0 8 11 8 11Zm2 0C51 20 50 7 41 8c-5 0-8 11-8 11Z"
+        fill="var(--color-christmas-green)"
+        stroke="var(--color-christmas-night)"
+        strokeWidth="2"
+      />
+    </svg>
+  )
+}
+
+function OpenGift() {
+  return (
+    <svg viewBox="0 0 64 64" className="size-14" aria-hidden="true">
+      <path
+        d="M9 30h46v28H9z"
+        fill="var(--color-christmas-red)"
+        stroke="var(--color-christmas-night)"
+        strokeWidth="2"
+      />
+      <path d="M9 30h46l-8 8H17z" fill="var(--color-christmas-night)" />
+      <path d="M28 38h8v20h-8z" fill="var(--color-christmas-gold)" />
+      <g transform="rotate(-17 29 17)">
+        <path
+          d="M4 12h54v12H4z"
+          fill="var(--color-christmas-gold)"
+          stroke="var(--color-christmas-night)"
+          strokeWidth="2"
+        />
+        <path d="M28 12h8v12h-8z" fill="var(--color-christmas-green)" />
+      </g>
+      <path
+        d="M32 10C14 11 16 1 24 2c5 0 8 8 8 8Zm1 0C51 11 49 1 41 2c-5 0-8 8-8 8Z"
+        fill="var(--color-christmas-green)"
+        stroke="var(--color-christmas-night)"
+        strokeWidth="2"
+      />
+    </svg>
   )
 }
