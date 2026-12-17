@@ -169,6 +169,9 @@
   --animate-seal-left: seal-left 0.9s var(--ease-in-quint) forwards;
   --animate-seal-right: seal-right 0.9s var(--ease-in-quint) forwards;
   --animate-spark: spark 0.9s var(--ease-out-quint) both;
+  --animate-sprite: sprite 0.62s steps(6) infinite;
+  --animate-wiggle: wiggle 0.22s var(--ease-in-out-cubic) infinite alternate;
+  --animate-hole: hole 0.35s var(--ease-out-quint) both;
   --animate-flicker: flicker 1.6s var(--ease-in-out-cubic) infinite alternate;
   --animate-puff: puff 1.4s var(--ease-out-quint) infinite;
   --animate-seal-shine: seal-shine 0.9s var(--ease-out-quint);
@@ -267,6 +270,28 @@
     to {
       transform: translateX(300%) skewX(-12deg);
       opacity: 1;
+    }
+  }
+  /* lapin de Pâques clandestin : bande de 6 poses, gigotement, trou qui s'ouvre */
+  @keyframes sprite {
+    from {
+      background-position-x: 0%;
+    }
+    to {
+      background-position-x: 120%;
+    }
+  }
+  @keyframes wiggle {
+    from {
+      rotate: -14deg;
+    }
+    to {
+      rotate: 14deg;
+    }
+  }
+  @keyframes hole {
+    from {
+      scale: 0.2;
     }
   }
   /* descente par la cheminée : feu qui vit, fumée qui monte */
