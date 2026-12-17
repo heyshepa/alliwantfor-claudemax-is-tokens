@@ -13,6 +13,7 @@ import { AdminPage } from '@/pages/AdminPage'
 import { PoleNordPage } from '@/pages/PoleNordPage'
 import { BlackjackPage } from '@/pages/BlackjackPage'
 import { RadarPage } from '@/pages/RadarPage'
+import { CreditsPage } from '@/pages/CreditsPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 
 const auth = (el: React.ReactNode) => <RequireAuth>{el}</RequireAuth>
@@ -35,6 +36,7 @@ export const router = createBrowserRouter([
       { path: '/pole-nord', element: <PoleNordPage /> },
       { path: '/casino', element: <BlackjackPage /> },
       { path: '/radar', element: <RadarPage /> },
+      { path: '/credits', element: <CreditsPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

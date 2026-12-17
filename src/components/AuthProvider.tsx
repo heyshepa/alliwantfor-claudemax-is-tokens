@@ -15,6 +15,9 @@ type AuthState = {
   unread: number
   loading: boolean
   refresh: () => Promise<void>
+  /** Vrai juste après « Se déconnecter » : la garde renvoie alors à l'accueil, sans « next ». */
+  loggedOut: boolean
+  logout: () => Promise<void>
 }
 
 const AuthContext = createContext<AuthState>({
@@ -22,18 +25,22 @@ const AuthContext = createContext<AuthState>({
   unread: 0,
   loading: true,
   refresh: async () => {},
+  loggedOut: false,
+  logout: async () => {},
 })
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [unread, setUnread] = useState(0)
   const [loading, setLoading] = useState(true)
+  const [loggedOut, setLoggedOut] = useState(false)
   const lastUnread = useRef(0)
 
   const refresh = useCallback(async () => {
     try {
       const r = await api<{ user: User | null; unread?: number }>('GET', '/api/me')
       setUser(r.user)
+      if (r.user) setLoggedOut(false)
       const n = r.unread ?? 0
       // Notification du navigateur quand une nouvelle notification arrive (si autorisée)
       if (
@@ -57,6 +64,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
+  const logout = useCallback(async () => {
+    await api('POST', '/api/auth/logout')
+    setLoggedOut(true)
+    setUser(null)
+    setUnread(0)
+  }, [])
+
   useEffect(() => {
     refresh()
     const t = setInterval(refresh, 30000)
@@ -64,7 +78,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [refresh])
 
   return (
-    <AuthContext.Provider value={{ user, unread, loading, refresh }}>
+    <AuthContext.Provider value={{ user, unread, loading, refresh, loggedOut, logout }}>
       {children}
     </AuthContext.Provider>
   )
@@ -73,9 +87,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 export const useAuth = () => useContext(AuthContext)
 
 export function RequireAuth({ children }: { children: ReactNode }) {
-  const { user, loading } = useAuth()
+  const { user, loading, loggedOut } = useAuth()
   const loc = useLocation()
   if (loading) return <PageLoader />
+  // Déconnexion volontaire depuis une page protégée : retour à l'accueil, sans « next ».
+  // Sinon le compte suivant (nouvelle inscription, autre personne) serait renvoyé vers la
+  // famille précédente, dont il ne fait pas partie.
+  if (!user && loggedOut) return <Navigate to="/" replace />
   if (!user) return <Navigate to={`/connexion?next=${encodeURIComponent(loc.pathname)}`} replace />
   return <>{children}</>
 }

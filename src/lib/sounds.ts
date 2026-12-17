@@ -27,6 +27,7 @@ export type Sound =
   | 'sainte-grenade'
   | 'lance-pierre'
   | 'respect'
+  | 'erreur'
 
 /** Écart minimal entre deux lectures du même son (rafales, lance-flammes), ms. */
 const GAP: Partial<Record<Sound, number>> = {
@@ -36,6 +37,7 @@ const GAP: Partial<Record<Sound, number>> = {
   explosion: 120,
   'explosion-petite': 90,
   'lance-pierre': 3600, // la phrase entière, sans se couper
+  erreur: 1500, // erreurs du formulaire de connexion : pas d'empilement si on clique vite
 }
 
 const bank = new Map<Sound, HTMLAudioElement>()
