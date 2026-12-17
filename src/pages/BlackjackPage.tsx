@@ -70,12 +70,13 @@ const LECTURE = [
   'Tu suis toujours ? Prends ton temps, moi j’ai toute l’éternité.',
 ].join(' ')
 
-// Le croupier fait la conversation pendant qu'on mise : il se vante, puis fait son cours.
+// Le croupier fait la conversation pendant qu'on mise : il se présente, fait son cours, puis se
+// moque.
 const BANTER = [
   'On m’appelle Kim-ferno, le prince de ce monde !',
+  LECTURE,
   'Ton code me fume de rire !',
   'Infodémoniak m’a refusé comme stagiaire, je vais les faire payer !',
-  LECTURE,
 ]
 // Vitesse du déroulé du cours. Il commence à une vitesse de lecture normale (un caractère par
 // tick) pendant environ 4 lignes de bulle, puis s'emballe en quelques mots jusqu'à 5 caractères par

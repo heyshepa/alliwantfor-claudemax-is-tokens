@@ -128,7 +128,6 @@ type Ctx = {
 /** Armes qui lancent une tête : la photo et la couleur du cercle autour. */
 const FACES: Partial<Record<string, { src: string; ring: string }>> = {
   pierre: { src: '/lapin/pierre.webp', ring: 'rgb(230,120,70)' },
-  respect: { src: '/lapin/bajram.webp', ring: 'rgb(255,200,60)' },
 }
 /** Photos des têtes, chargées à la première utilisation. */
 const faceImgs = new Map<string, HTMLImageElement>()
