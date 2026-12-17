@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState, type ComponentType, type SVGProps } from 'react'
 import {
   CalendarDays,
+  Cigarette,
+  Coffee,
+  Cookie,
+  Croissant,
   Clapperboard,
   Crosshair,
   Dices,
@@ -30,7 +34,7 @@ import { cn } from '@/lib/utils'
 
 type Icon = ComponentType<SVGProps<SVGSVGElement>>
 type Rarity = 'commun' | 'rare' | 'légendaire'
-type Group = 'Au clavier' | 'À la souris' | 'Dans l’appli' | 'La chasse'
+type Group = 'Au clavier' | 'À la souris' | 'Dans l’appli' | 'Dans la neige' | 'La chasse'
 
 /** Habillage de chaque succès : icône, famille et rareté. */
 const META: Record<EggId, { icon: Icon; group: Group; rarity: Rarity }> = {
@@ -50,13 +54,17 @@ const META: Record<EggId, { icon: Icon; group: Group; rarity: Rarity }> = {
   espion: { icon: Eye, group: 'Dans l’appli', rarity: 'commun' },
   machine: { icon: Dices, group: 'Dans l’appli', rarity: 'commun' },
   nicolas: { icon: UserX, group: 'Dans l’appli', rarity: 'rare' },
+  'objet-clope': { icon: Cigarette, group: 'Dans la neige', rarity: 'commun' },
+  'objet-croissant': { icon: Croissant, group: 'Dans la neige', rarity: 'commun' },
+  'objet-cafe': { icon: Coffee, group: 'Dans la neige', rarity: 'commun' },
+  'objet-crepe': { icon: Cookie, group: 'Dans la neige', rarity: 'rare' },
   lapin: { icon: Rabbit, group: 'La chasse', rarity: 'commun' },
   chasse: { icon: Crosshair, group: 'La chasse', rarity: 'rare' },
   'arme-secrete': { icon: KeyRound, group: 'La chasse', rarity: 'rare' },
   kaiju: { icon: Zap, group: 'La chasse', rarity: 'légendaire' },
   chien: { icon: Dog, group: 'La chasse', rarity: 'légendaire' },
 }
-const GROUPS: Group[] = ['Au clavier', 'À la souris', 'Dans l’appli', 'La chasse']
+const GROUPS: Group[] = ['Au clavier', 'À la souris', 'Dans l’appli', 'Dans la neige', 'La chasse']
 
 /** Couleurs par rareté : vert sapin, rouge, or. */
 const TIER: Record<Rarity, { badge: string; tag: string }> = {
