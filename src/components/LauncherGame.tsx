@@ -7,6 +7,7 @@ const GRAVITY = 500
 const SANTA_RECORD_KEY = 'sss:chimney-record'
 const FOUETTARD_RECORD_KEY = 'sss:fouettard-chimney-record'
 const FOUETTARD_RADIUS = 15
+const WALL_WIDTH = 24
 const BUMPERS = [
   { x: 310, y: 180, r: 25 },
   { x: 450, y: 90, r: 22 },
@@ -44,6 +45,17 @@ function step(current: Flight, dt: number, hell: boolean): { flight: Flight; res
     next.time += tick
 
     if (hell) {
+      if (next.y >= -FOUETTARD_RADIUS && next.y <= 450 + FOUETTARD_RADIUS) {
+        const leftWall = WALL_WIDTH + FOUETTARD_RADIUS
+        const rightWall = 900 - leftWall
+        if (next.x < leftWall) {
+          next.x = leftWall
+          next.vx = Math.abs(next.vx) * 0.9
+        } else if (next.x > rightWall) {
+          next.x = rightWall
+          next.vx = -Math.abs(next.vx) * 0.9
+        }
+      }
       for (const bumper of BUMPERS) {
         const dx = next.x - bumper.x
         const dy = next.y - bumper.y
@@ -277,7 +289,7 @@ export function LauncherGame({ onClose }: { onClose: () => void }) {
             viewBox="0 0 900 450"
             className="block aspect-2/1 w-full cursor-crosshair touch-none border-4 border-christmas-night bg-christmas-night"
             role="img"
-            aria-label={`${hell ? 'Le Père Fouettard doit rebondir sur les obstacles et' : 'Le Père Noël doit'} atterrir dans la cheminée au centre du toit`}
+            aria-label={`${hell ? 'Le Père Fouettard peut rebondir sur les obstacles et les murs latéraux pour' : 'Le Père Noël doit'} atterrir dans la cheminée au centre du toit`}
             onPointerMove={(event) => {
               if (phase === 'aim' && activePointer.current === null) updateAim(event)
             }}
@@ -290,6 +302,18 @@ export function LauncherGame({ onClose }: { onClose: () => void }) {
               if (activePointer.current === event.pointerId) stopCharging()
             }}
           >
+            <defs>
+              <pattern
+                id="fouettard-wall-stripes"
+                width="24"
+                height="24"
+                patternUnits="userSpaceOnUse"
+                patternTransform="rotate(45)"
+              >
+                <rect width="24" height="24" fill="var(--color-christmas-red)" />
+                <rect width="8" height="24" fill="var(--color-christmas-gold)" />
+              </pattern>
+            </defs>
             <image
               data-decor
               href="/cheminee/toit.webp"
@@ -309,17 +333,41 @@ export function LauncherGame({ onClose }: { onClose: () => void }) {
               strokeDasharray="9 5"
             />
             {hell &&
+              [0, 900 - WALL_WIDTH].map((x) => (
+                <rect
+                  key={x}
+                  x={x}
+                  y="0"
+                  width={WALL_WIDTH}
+                  height="450"
+                  fill="url(#fouettard-wall-stripes)"
+                  stroke="var(--color-christmas-night)"
+                  strokeWidth="3"
+                />
+              ))}
+            {hell &&
               BUMPERS.map((bumper) => (
-                <g key={`${bumper.x}-${bumper.y}`}>
-                  <circle
-                    cx={bumper.x}
-                    cy={bumper.y}
-                    r={bumper.r}
-                    fill="var(--color-christmas-night)"
-                    stroke="var(--color-christmas-red)"
-                    strokeWidth="6"
+                <g
+                  key={`${bumper.x}-${bumper.y}`}
+                  transform={`translate(${bumper.x} ${bumper.y}) scale(${bumper.r / 25})`}
+                >
+                  <polygon
+                    points="-24,-11 -18,-23 -4,-27 14,-22 26,-9 24,12 8,25 -12,24 -25,9"
+                    fill="var(--color-christmas-red)"
+                    stroke="var(--color-christmas-gold)"
+                    strokeWidth="4"
+                    strokeLinejoin="round"
                   />
-                  <circle cx={bumper.x} cy={bumper.y} r="7" fill="var(--color-christmas-gold)" />
+                  <text
+                    x="0"
+                    y="10"
+                    textAnchor="middle"
+                    fill="var(--color-christmas-snow)"
+                    fontSize="28"
+                    fontWeight="900"
+                  >
+                    !
+                  </text>
                 </g>
               ))}
             {phase === 'aim' && (
