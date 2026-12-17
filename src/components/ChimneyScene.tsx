@@ -14,6 +14,7 @@ import '@/vendor/scrollcraft/scrollcraft.js'
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { Snow } from '@/components/Snow'
+import { useHellMode } from '@/lib/hellMode'
 
 declare global {
   interface Window {
@@ -22,6 +23,7 @@ declare global {
 }
 
 const IMG = '/cheminee'
+const FOUETTARD = '/peres-noel/roles-noel/pere-fouettard/pere-fouettard-transparent.png'
 
 // Avancement 0..1 d'un segment [a, b] de l'acte.
 const seg = (a: number, b: number) => `clamp(0, (var(--sc-p) - ${a}) / ${b - a}, 1)`
@@ -146,6 +148,9 @@ function Act({
 export function ChimneyScene() {
   const ref = useRef<HTMLDivElement>(null)
   const reduced = usePrefersReducedMotion()
+  const hell = useHellMode()
+  const fallingCharacter = hell ? FOUETTARD : `${IMG}/santa-saut.webp`
+  const landedCharacter = hell ? FOUETTARD : `${IMG}/santa-brule.webp`
 
   useEffect(() => {
     if (reduced || !ref.current || !window.ScrollCraft) return
@@ -160,8 +165,12 @@ export function ChimneyScene() {
         <div style={cover}>
           <img data-decor src={`${IMG}/salon.webp`} alt="" className="size-full" />
           <img
-            src={`${IMG}/santa-brule.webp`}
-            alt="Le père Noël, les fesses brûlées, bondit hors de la cheminée"
+            src={landedCharacter}
+            alt={
+              hell
+                ? 'Le père Fouettard sort de la cheminée'
+                : 'Le père Noël, les fesses brûlées, bondit hors de la cheminée'
+            }
             className="absolute bottom-[22%] left-[50%] w-[13%]"
           />
         </div>
@@ -198,7 +207,7 @@ export function ChimneyScene() {
 
           {/* le père Noël : tombe du ciel, se pose sur le rebord, s'enfonce */}
           <img
-            src={`${IMG}/santa-saut.webp`}
+            src={fallingCharacter}
             alt=""
             className="absolute left-1/2 w-[11.5%] -translate-x-1/2"
             style={{
@@ -266,7 +275,7 @@ export function ChimneyScene() {
           style={{ opacity: seg(0.35, 1) }}
         />
         <img
-          src={`${IMG}/santa-saut.webp`}
+          src={fallingCharacter}
           alt=""
           className="absolute top-1/2 left-1/2 h-[44svh] -translate-x-1/2 -translate-y-1/2 md:h-[min(62svh,560px)]"
           style={{
@@ -315,7 +324,7 @@ export function ChimneyScene() {
           {/* chute dans l'âtre : on ne le voit que dans l'ouverture de la cheminée */}
           <div className="absolute top-[49%] left-[37%] h-[31%] w-[29%] overflow-hidden">
             <img
-              src={`${IMG}/santa-saut.webp`}
+              src={fallingCharacter}
               alt=""
               className="absolute bottom-[8%] left-1/2 h-[92%] -translate-x-1/2"
               style={{
@@ -336,8 +345,12 @@ export function ChimneyScene() {
           >
             <Smoke style={{ left: '-30%', top: '18%', width: '70%', height: '60%' }} />
             <img
-              src={`${IMG}/santa-brule.webp`}
-              alt="Le père Noël s’est brûlé les fesses en atterrissant dans le feu"
+              src={landedCharacter}
+              alt={
+                hell
+                  ? 'Le père Fouettard bondit hors de la cheminée'
+                  : 'Le père Noël s’est brûlé les fesses en atterrissant dans le feu'
+              }
               className="relative w-full drop-shadow-[0_18px_20px_oklch(0.1_0.04_40/.6)]"
             />
           </div>
