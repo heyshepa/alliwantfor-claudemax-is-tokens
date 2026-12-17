@@ -1,9 +1,11 @@
-// Armurerie anti-lapins de Pâques : 12 armes de base × 17 effets = 204 armes.
+// Armurerie anti-lapins de Pâques : 10 armes de base × 5 effets = 50 armes.
 // Une arme de base dit comment on tire (balle, plombs, rafale, explosion, flamme, rayon) ;
 // un effet la modifie (dégâts, cadence, taille, effet sur le lapin, couleur). Tout est en 2D,
 // dessiné sur un canvas par Bunny.tsx.
+// En plus : la Sainte Grenade, et des armes cachées inspirées de jeux vidéo, qu'on débloque en
+// tapant le nom du jeu (n'importe où, ou dans la recherche de l'armurerie).
 
-export type Kind = 'hitscan' | 'explode' | 'stream' | 'beam'
+export type Kind = 'hitscan' | 'explode' | 'stream' | 'beam' | 'arrow'
 
 export type Base = {
   id: string
@@ -30,6 +32,9 @@ export type Base = {
   /** force de recul donnée au lapin touché, px/s */
   knock: number
 }
+
+/** comportement à part des armes spéciales */
+export type Special = 'holy' | 'bfg' | 'gravity' | 'portal' | 'raygun' | 'sheep'
 
 export type Effect = 'freeze' | 'burn' | 'poison' | 'chain' | 'confetti' | 'rainbow' | null
 
@@ -67,6 +72,7 @@ export type Weapon = {
   gore: number
   effect: Effect
   color: string
+  special?: Special
 }
 
 export const BASES: Base[] = [
@@ -79,16 +85,6 @@ export const BASES: Base[] = [
     rate: 260,
     radius: 16,
     knock: 350,
-  },
-  {
-    id: 'revolver',
-    name: 'Revolver',
-    g: 'm',
-    kind: 'hitscan',
-    dmg: 70,
-    rate: 550,
-    radius: 18,
-    knock: 600,
   },
   {
     id: 'pompe',
@@ -115,18 +111,6 @@ export const BASES: Base[] = [
     knock: 160,
   },
   {
-    id: 'minigun',
-    name: 'Minigun',
-    g: 'm',
-    kind: 'hitscan',
-    dmg: 9,
-    rate: 40,
-    radius: 15,
-    spread: 28,
-    auto: true,
-    knock: 140,
-  },
-  {
     id: 'sniper',
     name: 'Fusil de précision',
     g: 'm',
@@ -140,10 +124,11 @@ export const BASES: Base[] = [
     id: 'arbalete',
     name: 'Arbalète',
     g: 'f',
-    kind: 'hitscan',
+    kind: 'arrow',
     dmg: 95,
     rate: 700,
-    radius: 13,
+    radius: 30,
+    delay: 120,
     knock: 900,
   },
   {
@@ -209,44 +194,10 @@ export const BASES: Base[] = [
 
 export const ELEMENTS: Element[] = [
   { id: 'classique', m: '', f: '', color: 'rgb(255,214,140)' },
-  { id: 'noel', m: 'de Noël', f: 'de Noël', dmgX: 1.1, color: 'rgb(255,77,90)' },
   { id: 'givre', m: 'givré', f: 'givrée', effect: 'freeze', color: 'rgb(160,228,255)' },
   { id: 'feu', m: 'enflammé', f: 'enflammée', effect: 'burn', color: 'rgb(255,140,30)' },
-  { id: 'explosif', m: 'explosif', f: 'explosive', blastAdd: 70, color: 'rgb(255,180,70)' },
-  { id: 'dore', m: 'doré', f: 'dorée', dmgX: 1.5, color: 'rgb(255,215,0)' },
-  { id: 'toxique', m: 'toxique', f: 'toxique', effect: 'poison', color: 'rgb(140,255,77)' },
   { id: 'elec', m: 'électrique', f: 'électrique', effect: 'chain', color: 'rgb(127,212,255)' },
   { id: 'boucher', m: 'de boucher', f: 'de boucher', gore: 3, dmgX: 1.1, color: 'rgb(193,18,31)' },
-  { id: 'sanglant', m: 'sanglant', f: 'sanglante', gore: 2, color: 'rgb(150,10,20)' },
-  {
-    id: 'confettis',
-    m: 'à confettis',
-    f: 'à confettis',
-    dmgX: 0.8,
-    effect: 'confetti',
-    color: 'rgb(255,122,217)',
-  },
-  {
-    id: 'arcenciel',
-    m: 'arc-en-ciel',
-    f: 'arc-en-ciel',
-    effect: 'rainbow',
-    color: 'rgb(255,255,255)',
-  },
-  { id: 'xxl', m: 'XXL', f: 'XXL', sizeX: 1.6, dmgX: 1.2, rateX: 1.3, color: 'rgb(255,255,255)' },
-  { id: 'turbo', m: 'turbo', f: 'turbo', rateX: 0.5, dmgX: 0.85, color: 'rgb(94,255,200)' },
-  { id: 'magnetique', m: 'magnétique', f: 'magnétique', knockX: 3, color: 'rgb(200,160,255)' },
-  {
-    id: 'nucleaire',
-    m: 'nucléaire',
-    f: 'nucléaire',
-    blastAdd: 160,
-    dmgX: 1.4,
-    rateX: 1.8,
-    gore: 2,
-    color: 'rgb(200,255,60)',
-  },
-  { id: 'silencieux', m: 'silencieux', f: 'silencieuse', silent: true, color: 'rgb(180,180,190)' },
 ]
 
 function make(base: Base, el: Element): Weapon {
@@ -275,3 +226,153 @@ function make(base: Base, el: Element): Weapon {
 }
 
 export const WEAPONS: Weapon[] = BASES.flatMap((b) => ELEMENTS.map((e) => make(b, e)))
+
+const PLAIN = ELEMENTS[0]
+function special(base: Base, kind: Special, color: string): Weapon {
+  return { ...make(base, { ...PLAIN, color }), id: base.id, special: kind }
+}
+
+/** Toujours disponible : on la lance, elle compte jusqu'à trois, puis le ciel s'ouvre. */
+export const SAINTE_GRENADE = special(
+  {
+    id: 'sainte',
+    name: 'Sainte Grenade',
+    g: 'f',
+    kind: 'explode',
+    dmg: 420,
+    rate: 2000,
+    radius: 20,
+    blast: 290,
+    delay: 2600,
+    arc: true,
+    knock: 2600,
+  },
+  'holy',
+  'rgb(255,214,90)',
+)
+
+export type Secret = { game: string; words: string[]; hint: string; weapons: Weapon[] }
+
+/** Armes cachées : on tape le nom du jeu pour les débloquer. */
+export const SECRETS: Secret[] = [
+  {
+    game: 'Doom',
+    words: ['doom'],
+    hint: 'Un marine seul contre les démons de Mars, en 1993.',
+    weapons: [
+      special(
+        {
+          id: 'bfg',
+          name: 'BFG 9000',
+          g: 'm',
+          kind: 'explode',
+          dmg: 320,
+          rate: 1500,
+          radius: 20,
+          blast: 250,
+          delay: 900,
+          knock: 2200,
+        },
+        'bfg',
+        'rgb(90,255,110)',
+      ),
+    ],
+  },
+  {
+    game: 'Half-Life',
+    words: ['halflife'],
+    hint: 'Un physicien au pied-de-biche qui ne dit jamais un mot.',
+    weapons: [
+      special(
+        {
+          id: 'gravite',
+          name: 'Pistolet anti-gravité',
+          g: 'm',
+          kind: 'hitscan',
+          dmg: 15,
+          rate: 450,
+          radius: 40,
+          knock: 4200,
+        },
+        'gravity',
+        'rgb(255,160,40)',
+      ),
+    ],
+  },
+  {
+    game: 'Portal',
+    words: ['portal'],
+    hint: 'On t’a promis un gâteau au bout des salles de test.',
+    weapons: [
+      special(
+        {
+          id: 'portails',
+          name: 'Lanceur de portails',
+          g: 'm',
+          kind: 'hitscan',
+          dmg: 0,
+          rate: 500,
+          radius: 26,
+          knock: 0,
+        },
+        'portal',
+        'rgb(90,170,255)',
+      ),
+    ],
+  },
+  {
+    game: 'Call of Duty',
+    words: ['callofduty'],
+    hint: 'Une série de guerre où les zombies reviennent par vagues.',
+    weapons: [
+      special(
+        {
+          id: 'rayons',
+          name: 'Pistolet à rayons',
+          g: 'm',
+          kind: 'explode',
+          dmg: 130,
+          rate: 330,
+          radius: 14,
+          blast: 80,
+          delay: 140,
+          knock: 1200,
+        },
+        'raygun',
+        'rgb(120,255,80)',
+      ),
+    ],
+  },
+  {
+    game: 'Worms',
+    words: ['worms'],
+    hint: 'Des vers de terre en guerre, chacun son tour.',
+    weapons: [
+      special(
+        {
+          id: 'mouton',
+          name: 'Mouton explosif',
+          g: 'm',
+          kind: 'explode',
+          dmg: 260,
+          rate: 1600,
+          radius: 16,
+          blast: 220,
+          delay: 1300,
+          arc: true,
+          knock: 2400,
+        },
+        'sheep',
+        'rgb(245,245,240)',
+      ),
+    ],
+  },
+]
+
+/** « Half-Life 2 », « call of duty » → « halflife2 », « callofduty » */
+export const squash = (s: string) =>
+  s
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .replace(/[^a-z0-9]/g, '')

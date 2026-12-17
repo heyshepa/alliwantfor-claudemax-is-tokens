@@ -13,7 +13,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useToast } from '@/components/Toaster'
 import { Armory } from '@/components/Armory'
-import type { Weapon } from '@/lib/weapons'
+import { SAINTE_GRENADE, SECRETS, WEAPONS, squash, type Weapon } from '@/lib/weapons'
 
 import cadre from '../../public/lapin/cadre.json'
 
@@ -37,6 +37,12 @@ const BREED_MS = 20_000 // chaque lapin vivant fait un petit toutes les 20 s
 const MAX = 80 // lapins (vivants ou cadavres) à l'écran au plus
 const CORPSE_MS = 45_000 // un cadavre reste 45 s
 const GIB_HP = -350 // un cadavre qui descend sous ces PV part en morceaux
+/** Code de triche à taper au clavier (façon GTA) pour couper les lapins ; « lapin » les rappelle. */
+const STOP_CODE = 'stoppaques'
+const OFF_KEY = 'sss:sans-lapins' // préférence d'affichage, gardée d'une visite à l'autre
+/** Raclette de lave-vitre, faite dans ChatGPT (public/lapin/raclette.webp). */
+const raclette =
+  typeof Image === 'undefined' ? null : Object.assign(new Image(), { src: '/lapin/raclette.webp' })
 const sizeFor = () => (window.innerWidth < 640 ? 58 : 74) // largeur du cadre, px
 const rand = (a: number, b: number) => a + Math.random() * (b - a)
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v))
@@ -45,10 +51,33 @@ type Hole = { id: number; x: number; y: number; w: number }
 type Phase = 'out' | 'hole-in' | 'hole-out' | 'walk' | 'run' | 'dig' | 'held' | 'fly'
 
 /** Un coup reçu. Coordonnées écran ; kx, ky : élan donné (ky vers le haut). */
-type Hit = { dmg: number; x: number; y: number; kx: number; ky: number; w: Weapon; blast?: boolean }
+type Hit = {
+  dmg: number
+  x: number
+  y: number
+  kx: number
+  ky: number
+  w: Weapon
+  blast?: boolean
+  /** flèche plantée : direction du vol, radians */
+  arrow?: number
+  /** happé par un portail */
+  portal?: boolean
+}
 type Handle = { rect: () => DOMRect | null; hit: (h: Hit) => void }
 
-type PKind = 'blood' | 'gib' | 'fur' | 'spark' | 'confetti' | 'flame' | 'smoke'
+type PKind =
+  | 'blood'
+  | 'gib'
+  | 'fur'
+  | 'spark'
+  | 'confetti'
+  | 'flame'
+  | 'smoke'
+  | 'fireball'
+  | 'debris'
+  | 'ember'
+  | 'foam'
 type P = {
   k: PKind
   x: number
@@ -67,6 +96,10 @@ type Fx =
   | { k: 'tracer'; x1: number; y1: number; x2: number; y2: number; life: number; color: string }
   | { k: 'ring'; x: number; y: number; r: number; max: number; life: number; color: string }
   | { k: 'bolt'; pts: [number, number][]; life: number; color: string }
+  | { k: 'flash'; x: number; y: number; r: number; life: number; max: number; color: string }
+  | { k: 'rays'; x: number; y: number; r: number; life: number; max: number }
+  | { k: 'text'; x: number; y: number; text: string; life: number; max: number; color: string }
+  | { k: 'portal'; x: number; y: number; life: number; max: number; color: string }
 type Shell = { x0: number; y0: number; x1: number; y1: number; t0: number; dur: number; w: Weapon }
 
 /** Ce que le gestionnaire prête à chaque lapin. */
@@ -75,6 +108,7 @@ type Ctx = {
   gibs: (x: number, y: number, n: number) => void
   stain: (x: number, y: number, r: number) => void
   flame: (x: number, y: number) => void
+  portal: (x: number, y: number, color: string) => void
   register: (id: number, h: Handle) => void
   unregister: (id: number) => void
   panicking: () => boolean
@@ -89,6 +123,14 @@ export function Bunny() {
   const [ids, setIds] = useState<number[]>([])
   const [weapon, setWeapon] = useState<Weapon | null>(null)
   const [armoryOpen, setArmoryOpen] = useState(true)
+  const [unlocked, setUnlocked] = useState<string[]>([])
+  const typedRef = useRef('')
+  const live = useRef(new Set<number>())
+  const off = useRef(localStorage.getItem(OFF_KEY) === '1')
+  // raclette après STOPPAQUES : on essuie le sang de l'écran
+  const [cleaning, setCleaning] = useState(false)
+  const [cleanPct, setCleanPct] = useState(0)
+  const wipe = useRef({ on: false, start: 0, last: null as null | { x: number; y: number } })
   const [score, setScore] = useState({ alive: 0, kills: 0 })
   const count = useRef(0)
   const lastId = useRef(0)
@@ -125,6 +167,7 @@ export function Bunny() {
     }
     count.current++
     const id = ++lastId.current
+    live.current.add(id)
     setIds((l) => [...l, id])
     if (!said.current.first) {
       said.current.first = true
@@ -283,10 +326,12 @@ export function Bunny() {
     gibs,
     stain,
     flame,
+    portal: (x, y, color) => fx.current.push({ k: 'portal', x, y, life: 1, max: 1, color }),
     register: (id, h) => handles.current.set(id, h),
     unregister: (id) => handles.current.delete(id),
     panicking: () => performance.now() < panicUntil.current,
     breed: () => {
+      if (off.current) return
       if (spawn() && !said.current.breed) {
         said.current.breed = true
         toast('Les lapins font des petits. Abats-les avant qu’ils envahissent le site.')
@@ -307,6 +352,7 @@ export function Bunny() {
       }
     },
     gone: (id, wasDead) => {
+      if (!live.current.delete(id)) return
       count.current--
       if (wasDead) corpses.current--
       handles.current.delete(id)
@@ -317,7 +363,15 @@ export function Bunny() {
 
   // --- Tir --------------------------------------------------------------------------------------
   /** Touche les lapins dans un rayon r autour de (x, y). Renvoie vrai si au moins un est touché. */
-  const impact = (x: number, y: number, r: number, dmg: number, w: Weapon, chained = false) => {
+  const impact = (
+    x: number,
+    y: number,
+    r: number,
+    dmg: number,
+    w: Weapon,
+    chained = false,
+    extra: Partial<Hit> = {},
+  ) => {
     let any = false
     for (const [id, h] of handles.current) {
       const rc = h.rect()
@@ -328,7 +382,7 @@ export function Bunny() {
       any = true
       const bx = rc.left + rc.width / 2
       const side = Math.sign(bx - x) || (Math.random() < 0.5 ? -1 : 1)
-      h.hit({ dmg, x: cx, y: cy, kx: side * w.knock * 0.5, ky: w.knock * 0.7, w })
+      h.hit({ dmg, x: cx, y: cy, kx: side * w.knock * 0.5, ky: w.knock * 0.7, w, ...extra })
       if (w.effect === 'confetti' || w.effect === 'rainbow') confetti(cx, cy, 18)
       if (w.effect === 'chain' && !chained) {
         // l'électricité saute sur les 2 lapins les plus proches
@@ -356,36 +410,200 @@ export function Bunny() {
     return any
   }
 
+  /** Secoue la page (pas en mouvement réduit). */
+  const shake = (px: number) => {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const m = document.querySelector('main')
+    if (!m) return
+    const frames: Keyframe[] = []
+    for (let i = 0; i <= 8; i++) {
+      const d = px * (1 - i / 8)
+      frames.push({ transform: `translate(${rand(-d, d)}px, ${rand(-d, d)}px)` })
+    }
+    m.animate(frames, { duration: 450, easing: 'ease-out' })
+  }
+
+  /** Flèche dessinée de la pointe vers l'empennage. */
+  const drawArrow = (
+    g: CanvasRenderingContext2D,
+    x: number,
+    y: number,
+    a: number,
+    head: boolean,
+  ) => {
+    g.save()
+    g.translate(x, y)
+    g.rotate(a)
+    g.strokeStyle = 'rgb(122,84,50)'
+    g.lineWidth = 2.4
+    g.lineCap = 'round'
+    g.beginPath()
+    g.moveTo(head ? 0 : -3, 0)
+    g.lineTo(-38, 0)
+    g.stroke()
+    if (head) {
+      g.fillStyle = 'rgb(205,210,215)'
+      g.beginPath()
+      g.moveTo(7, 0)
+      g.lineTo(-3, -3.8)
+      g.lineTo(-3, 3.8)
+      g.closePath()
+      g.fill()
+    }
+    g.fillStyle = 'rgb(193,18,31)'
+    g.beginPath()
+    g.moveTo(-29, 0)
+    g.lineTo(-40, -5.5)
+    g.lineTo(-36, 0)
+    g.lineTo(-40, 5.5)
+    g.closePath()
+    g.fill()
+    g.restore()
+  }
+
+  /** Une flèche arrive : plantée dans un lapin, ou dans l'écran si on rate. */
+  const landArrow = (x: number, y: number, a: number, w: Weapon) => {
+    sparks(x, y, 4, 'rgb(230,220,200)')
+    const hit = impact(x, y, w.radius, w.dmg, w, false, {
+      arrow: a,
+      kx: Math.cos(a) * w.knock,
+      ky: -Math.sin(a) * w.knock * 0.4 + 250,
+    })
+    if (hit) return
+    const c = canvas.current?.getContext('2d')
+    if (!c) return
+    bulletHole(x, y)
+    drawArrow(c, x, y, a, false)
+  }
+
   const explode = (x: number, y: number, w: Weapon) => {
     const R = w.blast
-    fx.current.push({ k: 'ring', x, y, r: 10, max: R, life: 0.45, color: w.color })
-    sparks(x, y, 40, 'rgb(255,200,90)')
-    for (let i = 0; i < 10; i++) {
-      const life = rand(0.6, 1.2)
+    const tint =
+      w.special === 'bfg' || w.special === 'raygun' ? 'green' : w.special === 'holy' ? 'gold' : ''
+    const light = tint === 'green' ? '150,255,140' : tint === 'gold' ? '255,240,185' : '255,226,170'
+    // éclair, onde de choc
+    fx.current.push({ k: 'flash', x, y, r: R * 2.6, life: 0.22, max: 0.22, color: light })
+    fx.current.push({
+      k: 'ring',
+      x,
+      y,
+      r: R * 0.15,
+      max: R * 1.9,
+      life: 0.38,
+      color: `rgb(${light})`,
+    })
+    if (w.special === 'holy') {
+      fx.current.push({ k: 'rays', x, y, r: R * 2.4, life: 1.8, max: 1.8 })
+      fx.current.push({
+        k: 'text',
+        x,
+        y: y - R * 0.6,
+        text: 'Alléluia !',
+        life: 2,
+        max: 2,
+        color: 'rgb(255,226,120)',
+      })
+    }
+    // boule de feu qui gonfle, monte et noircit
+    const n = Math.round(8 + R / 14)
+    for (let i = 0; i < n; i++) {
+      const a = rand(0, Math.PI * 2)
+      const d = rand(0, R * 0.3)
+      const v = rand(R * 0.6, R * 2.2)
+      const life = rand(0.45, 0.95)
+      push({
+        k: 'fireball',
+        x: x + Math.cos(a) * d,
+        y: y + Math.sin(a) * d,
+        vx: Math.cos(a) * v,
+        vy: Math.sin(a) * v - R * 0.6,
+        r: rand(R * 0.16, R * 0.34),
+        life,
+        max: life,
+        color: tint,
+      })
+    }
+    // fumée épaisse qui reste et monte
+    for (let i = 0; i < n + 4; i++) {
+      const life = rand(1.8, 3.4)
       push({
         k: 'smoke',
         x: x + rand(-R / 3, R / 3),
-        y: y + rand(-R / 3, R / 3),
-        vx: rand(-40, 40),
-        vy: rand(-90, -20),
-        r: rand(R / 6, R / 3),
+        y: y + rand(-R / 3, R / 4),
+        vx: rand(-70, 70),
+        vy: rand(-160, -40),
+        r: rand(R / 6, R / 3.2),
         life,
         max: life,
         color: '',
       })
     }
-    for (let i = 0; i < 6; i++) flame(x + rand(-R / 3, R / 3), y + rand(-R / 4, R / 4))
+    // débris projetés qui retombent et rebondissent
+    for (let i = 0; i < 20; i++) {
+      const a = rand(-Math.PI, 0)
+      const v = rand(350, 1100)
+      const life = rand(1.4, 3)
+      push({
+        k: 'debris',
+        x,
+        y,
+        vx: Math.cos(a) * v,
+        vy: Math.sin(a) * v,
+        r: rand(2, 5.5),
+        life,
+        max: life,
+        color: ['rgb(40,32,28)', 'rgb(70,58,50)', 'rgb(25,22,22)', 'rgb(95,80,64)'][i % 4],
+      })
+    }
+    // braises qui flottent
+    for (let i = 0; i < 30; i++) {
+      const life = rand(0.9, 2.4)
+      push({
+        k: 'ember',
+        x: x + rand(-R / 4, R / 4),
+        y: y + rand(-R / 4, R / 4),
+        vx: rand(-260, 260),
+        vy: rand(-620, -120),
+        r: rand(1, 2.2),
+        life,
+        max: life,
+        color: tint === 'green' ? 'rgb(140,255,120)' : 'rgb(255,170,60)',
+      })
+    }
+    sparks(x, y, 50, tint === 'green' ? 'rgb(170,255,150)' : 'rgb(255,215,140)')
     if (w.effect === 'confetti' || w.effect === 'rainbow') confetti(x, y, 60)
-    // trace de brûlure
+    shake(Math.min(18, 3 + R / 16))
+    // cratère de suie irrégulier
     const c = canvas.current?.getContext('2d')
     if (c) {
-      const g = c.createRadialGradient(x, y, 0, x, y, R * 0.6)
-      g.addColorStop(0, 'rgba(20,12,10,0.55)')
-      g.addColorStop(1, 'rgba(20,12,10,0)')
-      c.fillStyle = g
-      c.beginPath()
-      c.arc(x, y, R * 0.6, 0, Math.PI * 2)
-      c.fill()
+      for (let i = 0; i < 7; i++) {
+        const ox = x + rand(-R / 4, R / 4)
+        const oy = y + rand(-R / 4, R / 4)
+        const rr = R * rand(0.25, 0.5)
+        const g = c.createRadialGradient(ox, oy, 0, ox, oy, rr)
+        g.addColorStop(0, 'rgba(18,10,8,0.5)')
+        g.addColorStop(1, 'rgba(18,10,8,0)')
+        c.fillStyle = g
+        c.beginPath()
+        c.arc(ox, oy, rr, 0, Math.PI * 2)
+        c.fill()
+      }
+    }
+    // BFG : des rayons verts frappent tous les lapins à l'écran
+    if (w.special === 'bfg') {
+      for (const [, h] of handles.current) {
+        const rc = h.rect()
+        if (!rc) continue
+        const bx = rc.left + rc.width / 2
+        const by = rc.top + rc.height / 2
+        fx.current.push({
+          k: 'bolt',
+          pts: zigzag(x, y, bx, by),
+          life: 0.35,
+          color: 'rgb(110,255,120)',
+        })
+        h.hit({ dmg: 140, x: bx, y: by, kx: 0, ky: 500, w })
+      }
     }
     for (const [, h] of handles.current) {
       const rc = h.rect()
@@ -418,7 +636,12 @@ export function Bunny() {
     panicUntil.current = performance.now() + PANIC_MS
     const color =
       w.effect === 'rainbow' ? `hsl(${(performance.now() / 4) % 360} 100% 65%)` : w.color
-    if (w.kind === 'hitscan') {
+    if (w.special === 'portal') {
+      fx.current.push({ k: 'portal', x, y, life: 0.6, max: 0.6, color: w.color })
+      impact(x, y, w.radius, 0, w, false, { portal: true })
+    } else if (w.kind === 'arrow') {
+      shells.current.push({ x0: gx, y0: gy, x1: x, y1: y, t0: performance.now(), dur: w.delay, w })
+    } else if (w.kind === 'hitscan') {
       for (let i = 0; i < w.pellets; i++) {
         const a = rand(0, Math.PI * 2)
         const d = Math.sqrt(Math.random()) * w.spread
@@ -451,15 +674,153 @@ export function Bunny() {
 
   // --- Arrivées ---------------------------------------------------------------------------------
   useEffect(() => {
-    const now = () => spawn()
-    window.addEventListener('santa:bunny', now)
+    // « lapin » tapé : on rappelle les lapins même s'ils étaient coupés
+    const summon = () => {
+      if (wipe.current.on) endCleanRef.current(false)
+      off.current = false
+      localStorage.removeItem(OFF_KEY)
+      spawn()
+    }
+    const now = () => !off.current && spawn()
+    window.addEventListener('santa:bunny', summon)
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
     const every = reduce ? undefined : setInterval(now, ARRIVAL_MS)
     return () => {
-      window.removeEventListener('santa:bunny', now)
+      window.removeEventListener('santa:bunny', summon)
       clearInterval(every)
     }
   }, [spawn])
+
+  // Armes secrètes : taper le nom du jeu (ailleurs que dans un champ) ou le chercher dans l'armurerie
+  const unlockFrom = (text: string) => {
+    for (const sct of SECRETS) {
+      if (unlocked.includes(sct.game) || !sct.words.some((x) => text.includes(x))) continue
+      setUnlocked((l) => (l.includes(sct.game) ? l : [...l, sct.game]))
+      setArmoryOpen(true)
+      typedRef.current = ''
+      toast(`${sct.game} : ${sct.weapons.map((x) => x.name).join(', ')} débloqué dans l’armurerie.`)
+    }
+  }
+  /** Code STOPPAQUES : plus aucun lapin, plus d'arrivées, page nettoyée. */
+  const stopAll = () => {
+    off.current = true
+    localStorage.setItem(OFF_KEY, '1')
+    live.current.clear()
+    handles.current.clear()
+    count.current = 0
+    corpses.current = 0
+    parts.current = []
+    shells.current = []
+    fx.current = []
+    setIds([])
+    setWeapon(null)
+    refreshScore()
+    const d = dirt()
+    if (d < 0.002) {
+      toast('Code accepté : plus aucun lapin de Pâques. Tape « lapin » pour les faire revenir.')
+      return
+    }
+    // il reste du sang : la raclette apparaît, à passer sur tout l'écran
+    wipe.current = { on: true, start: d, last: null }
+    setCleanPct(0)
+    setCleaning(true)
+    toast('Code accepté : plus de lapins. Reste le sang : passe la raclette sur l’écran.')
+  }
+
+  /** Part de l'écran encore tachée (0..1), mesurée sur une vignette du canvas des taches. */
+  const dirt = () => {
+    const cv = canvas.current
+    if (!cv) return 0
+    const small = document.createElement('canvas')
+    small.width = 96
+    small.height = 54
+    const g = small.getContext('2d', { willReadFrequently: true })
+    if (!g) return 0
+    g.drawImage(cv, 0, 0, 96, 54)
+    const px = g.getImageData(0, 0, 96, 54).data
+    let n = 0
+    for (let i = 3; i < px.length; i += 4) if (px[i] > 24) n++
+    return n / (96 * 54)
+  }
+
+  /** Coup de raclette entre deux positions : la lame efface les taches sur son passage. */
+  const bladeW = () => clamp(window.innerWidth * 0.15, 150, 320)
+  const squeegee = (x1: number, y1: number, x2: number, y2: number) => {
+    const BLADE = bladeW()
+    const c = canvas.current?.getContext('2d')
+    if (!c) return
+    c.save()
+    c.globalCompositeOperation = 'destination-out'
+    c.fillStyle = '#000'
+    c.beginPath()
+    c.moveTo(x1 - BLADE / 2, y1 - 6)
+    c.lineTo(x1 + BLADE / 2, y1 - 6)
+    c.lineTo(x2 + BLADE / 2, y2 + BLADE * 0.08)
+    c.lineTo(x2 - BLADE / 2, y2 + BLADE * 0.08)
+    c.closePath()
+    c.fill()
+    c.fillRect(x2 - BLADE / 2, y2 - 8, BLADE, 8 + BLADE * 0.08)
+    c.restore()
+    // un peu de mousse aux bouts de la lame
+    if (Math.random() < 0.7)
+      for (const side of [-1, 1]) {
+        const life = rand(0.8, 1.6)
+        push({
+          k: 'foam',
+          x: x2 + (side * BLADE) / 2 + rand(-6, 6),
+          y: y2 + rand(-4, 6),
+          vx: rand(-30, 30),
+          vy: rand(-20, 40),
+          r: rand(2, 5),
+          life,
+          max: life,
+          color: 'rgba(235,245,255,0.75)',
+        })
+      }
+  }
+
+  const endClean = (announce: boolean) => {
+    wipe.current.on = false
+    const cv = canvas.current
+    cv?.getContext('2d')?.clearRect(0, 0, cv.width, cv.height)
+    setCleaning(false)
+    if (announce)
+      toast('Vitre propre. Plus aucun lapin de Pâques. Tape « lapin » pour les faire revenir.')
+  }
+  const endCleanRef = useRef(endClean)
+  endCleanRef.current = endClean
+
+  // jauge de propreté pendant le nettoyage
+  useEffect(() => {
+    if (!cleaning) return
+    const id = setInterval(() => {
+      const left = dirt() / Math.max(0.0001, wipe.current.start)
+      setCleanPct(Math.min(100, Math.round((1 - left) * 100)))
+      if (left < 0.1) endCleanRef.current(true)
+    }, 350)
+    return () => clearInterval(id)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- dirt ne lit que des refs
+  }, [cleaning])
+  const stopRef = useRef(stopAll)
+  stopRef.current = stopAll
+  const unlockRef = useRef(unlockFrom)
+  unlockRef.current = unlockFrom
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const tg = e.target
+      if (tg instanceof Element && tg.closest('input, textarea, [contenteditable]')) return
+      if (e.key.length !== 1) return
+      typedRef.current = (typedRef.current + squash(e.key)).slice(-16)
+      if (typedRef.current.endsWith(STOP_CODE)) {
+        typedRef.current = ''
+        stopRef.current()
+        return
+      }
+      unlockRef.current(typedRef.current)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
 
   // Échap : ranger l'arme
   useEffect(() => {
@@ -514,20 +875,101 @@ export function Bunny() {
 
       // projectiles en vol
       for (let i = shells.current.length - 1; i >= 0; i--) {
-        const s = shells.current[i]
-        const t = (now - s.t0) / s.dur
+        const sh = shells.current[i]
+        const sw = sh.w
+        const t = (now - sh.t0) / sh.dur
+        // la Sainte Grenade se pose en 0,65 s, puis on compte jusqu'à trois
+        const tm = sw.special === 'holy' ? Math.min(1, (now - sh.t0) / 650) : Math.min(1, t)
+        const lift = sw.base.arc ? 220 : sw.kind === 'arrow' ? 40 : 0
+        const at = (u: number): [number, number] => [
+          sh.x0 + (sh.x1 - sh.x0) * u,
+          sh.y0 + (sh.y1 - sh.y0) * u - Math.sin(u * Math.PI) * lift,
+        ]
+        const [x, y] = at(tm)
+        const [px2, py2] = at(Math.max(0, tm - 0.04))
+        const ang = Math.atan2(y - py2, x - px2)
         if (t >= 1) {
           shells.current.splice(i, 1)
-          explode(s.x1, s.y1, s.w)
+          if (sw.kind === 'arrow') landArrow(sh.x1, sh.y1, ang, sw)
+          else explode(sh.x1, sh.y1, sw)
           continue
         }
-        const x = s.x0 + (s.x1 - s.x0) * t
-        const y = s.y0 + (s.y1 - s.y0) * t - (s.w.base.arc ? Math.sin(t * Math.PI) * 220 : 0)
-        f.fillStyle = s.w.base.id === 'boules' ? s.w.color : 'rgb(60,70,60)'
-        f.beginPath()
-        f.arc(x, y, s.w.base.id === 'boules' ? 9 : 6, 0, Math.PI * 2)
-        f.fill()
-        if (s.w.base.id === 'roquettes') flame(x, y + 8)
+        if (sw.kind === 'arrow') {
+          drawArrow(f, x, y, ang, true)
+        } else if (sw.special === 'holy') {
+          f.fillStyle = 'rgb(235,190,70)'
+          f.beginPath()
+          f.arc(x, y, 10, 0, Math.PI * 2)
+          f.fill()
+          f.fillStyle = 'rgb(255,236,170)'
+          f.beginPath()
+          f.arc(x - 3, y - 3, 3, 0, Math.PI * 2)
+          f.fill()
+          f.strokeStyle = 'rgb(255,226,120)'
+          f.lineWidth = 2.5
+          f.beginPath()
+          f.moveTo(x, y - 10)
+          f.lineTo(x, y - 20)
+          f.moveTo(x - 4.5, y - 16)
+          f.lineTo(x + 4.5, y - 16)
+          f.stroke()
+          const wait = now - sh.t0 - 650
+          if (wait > 0) {
+            const words = ['Un…', 'Deux…', 'Trois !']
+            const wd = words[Math.min(2, Math.floor(wait / ((sh.dur - 650) / 3)))]
+            f.font = '700 26px Fraunces, Georgia, serif'
+            f.textAlign = 'center'
+            f.lineWidth = 4
+            f.strokeStyle = 'rgba(20,10,0,0.7)'
+            f.strokeText(wd, x, y - 32)
+            f.fillStyle = 'rgb(255,226,120)'
+            f.fillText(wd, x, y - 32)
+          }
+        } else if (sw.special === 'bfg' || sw.special === 'raygun') {
+          const rr = sw.special === 'bfg' ? 18 : 8
+          const g = f.createRadialGradient(x, y, 0, x, y, rr * 2)
+          g.addColorStop(0, 'rgba(230,255,230,1)')
+          g.addColorStop(0.4, 'rgba(90,255,110,0.9)')
+          g.addColorStop(1, 'rgba(40,200,60,0)')
+          f.globalCompositeOperation = 'lighter'
+          f.fillStyle = g
+          f.beginPath()
+          f.arc(x, y, rr * 2, 0, Math.PI * 2)
+          f.fill()
+          f.globalCompositeOperation = 'source-over'
+        } else if (sw.special === 'sheep') {
+          f.fillStyle = 'rgb(245,245,240)'
+          for (const [dx, dy, rr] of [
+            [-6, 0, 9],
+            [5, -2, 9],
+            [0, 5, 8],
+          ])
+            (f.beginPath(), f.arc(x + dx, y + dy, rr, 0, Math.PI * 2), f.fill())
+          f.fillStyle = 'rgb(40,36,34)'
+          f.beginPath()
+          f.ellipse(x + 15, y - 2, 6, 5, 0, 0, Math.PI * 2)
+          f.fill()
+        } else {
+          f.fillStyle = sw.base.id === 'boules' ? sw.color : 'rgb(60,70,60)'
+          f.beginPath()
+          f.arc(x, y, sw.base.id === 'boules' ? 9 : 6, 0, Math.PI * 2)
+          f.fill()
+          if (sw.base.id === 'roquettes') {
+            flame(x, y + 8)
+            if (Math.random() < 0.6)
+              push({
+                k: 'smoke',
+                x,
+                y: y + 10,
+                vx: rand(-20, 20),
+                vy: rand(-30, 10),
+                r: rand(5, 9),
+                life: 0.9,
+                max: 0.9,
+                color: '',
+              })
+          }
+        }
       }
 
       // rayon laser
@@ -570,16 +1012,71 @@ export function Bunny() {
           f.lineTo(e.x2, e.y2)
           f.stroke()
         } else if (e.k === 'ring') {
-          e.r += (e.max - e.r) * Math.min(1, dt * 12)
-          f.globalAlpha = e.life * 2
-          f.fillStyle = 'rgba(255,190,90,0.35)'
-          f.beginPath()
-          f.arc(e.x, e.y, e.r * 0.8, 0, Math.PI * 2)
-          f.fill()
-          f.strokeStyle = e.color
-          f.lineWidth = 4
+          // onde de choc : anneau fin et rapide
+          e.r += (e.max - e.r) * Math.min(1, dt * 9)
+          const k = Math.min(1, e.life / 0.38)
+          f.globalAlpha = k * 0.12
+          f.fillStyle = e.color
           f.beginPath()
           f.arc(e.x, e.y, e.r, 0, Math.PI * 2)
+          f.fill()
+          f.globalAlpha = k
+          f.strokeStyle = e.color
+          f.lineWidth = 1.5 + 6 * k
+          f.beginPath()
+          f.arc(e.x, e.y, e.r, 0, Math.PI * 2)
+          f.stroke()
+        } else if (e.k === 'flash') {
+          const k = e.life / e.max
+          const g = f.createRadialGradient(e.x, e.y, 0, e.x, e.y, e.r)
+          g.addColorStop(0, `rgba(${e.color},${0.95 * k})`)
+          g.addColorStop(0.3, `rgba(${e.color},${0.45 * k})`)
+          g.addColorStop(1, `rgba(${e.color},0)`)
+          f.fillStyle = g
+          f.fillRect(0, 0, W, H)
+          f.fillStyle = `rgba(${e.color},${0.16 * k})`
+          f.fillRect(0, 0, W, H)
+        } else if (e.k === 'rays') {
+          const k = e.life / e.max
+          f.save()
+          f.translate(e.x, e.y)
+          f.rotate((1 - k) * 0.7)
+          f.fillStyle = `rgba(255,220,120,${0.22 * k})`
+          for (let j = 0; j < 14; j++) {
+            f.rotate((Math.PI * 2) / 14)
+            f.beginPath()
+            f.moveTo(0, 0)
+            f.lineTo(e.r, -e.r * 0.07)
+            f.lineTo(e.r, e.r * 0.07)
+            f.closePath()
+            f.fill()
+          }
+          f.restore()
+        } else if (e.k === 'text') {
+          const k = e.life / e.max
+          f.globalCompositeOperation = 'source-over'
+          f.globalAlpha = Math.min(1, k * 3)
+          f.font = '700 38px Fraunces, Georgia, serif'
+          f.textAlign = 'center'
+          f.lineWidth = 5
+          f.strokeStyle = 'rgba(20,10,0,0.7)'
+          const ty = e.y - (1 - k) * 50
+          f.strokeText(e.text, e.x, ty)
+          f.fillStyle = e.color
+          f.fillText(e.text, e.x, ty)
+        } else if (e.k === 'portal') {
+          const k = e.life / e.max
+          const open = Math.min(1, (1 - k) * 6) * Math.min(1, k * 4)
+          f.globalCompositeOperation = 'source-over'
+          f.fillStyle = 'rgba(10,12,20,0.85)'
+          f.beginPath()
+          f.ellipse(e.x, e.y, 38 * open, 13 * open, 0, 0, Math.PI * 2)
+          f.fill()
+          f.globalCompositeOperation = 'lighter'
+          f.strokeStyle = e.color
+          f.lineWidth = 5
+          f.beginPath()
+          f.ellipse(e.x, e.y, 38 * open, 13 * open, 0, 0, Math.PI * 2)
           f.stroke()
         } else {
           f.strokeStyle = e.color
@@ -599,21 +1096,38 @@ export function Bunny() {
         const q = ps[i]
         q.life -= dt
         const grav =
-          q.k === 'flame' || q.k === 'smoke'
+          q.k === 'flame' || q.k === 'smoke' || q.k === 'fireball'
             ? 0
-            : q.k === 'confetti'
-              ? 0.18
-              : q.k === 'spark'
-                ? 0.3
-                : 0.7
+            : q.k === 'ember'
+              ? -0.03
+              : q.k === 'foam'
+                ? 0.03
+                : q.k === 'confetti'
+                  ? 0.18
+                  : q.k === 'spark'
+                    ? 0.3
+                    : q.k === 'debris'
+                      ? 1
+                      : 0.7
         q.vy += G * grav * dt
-        const drag = q.k === 'confetti' ? 0.97 : q.k === 'blood' ? 0.985 : 0.995
+        const drag =
+          q.k === 'fireball'
+            ? 0.9
+            : q.k === 'confetti'
+              ? 0.97
+              : q.k === 'blood'
+                ? 0.985
+                : q.k === 'ember' || q.k === 'smoke'
+                  ? 0.98
+                  : 0.995
         q.vx *= drag
         q.vy *= q.k === 'flame' || q.k === 'smoke' ? 0.97 : drag
+        if (q.k === 'fireball') q.vy -= 260 * dt // l'air chaud monte
+        if (q.k === 'smoke') q.vy -= 25 * dt
         q.x += q.vx * dt
         q.y += q.vy * dt
         q.rot += q.vr * dt
-        if ((q.k === 'gib' || q.k === 'fur') && q.y > H - q.r) {
+        if ((q.k === 'gib' || q.k === 'fur' || q.k === 'debris') && q.y > H - q.r) {
           // les morceaux rebondissent par terre puis restent en tache
           q.y = H - q.r
           q.vy = -q.vy * 0.35
@@ -661,11 +1175,56 @@ export function Bunny() {
           f.fillRect(-q.r, -q.r / 3, q.r * 2, (q.r * 2) / 3)
           f.restore()
         } else if (q.k === 'smoke') {
-          f.globalAlpha = a * 0.35
-          f.fillStyle = 'rgb(60,55,55)'
+          const rr = q.r * (1 + (1 - a) * 1.6)
+          const g = f.createRadialGradient(q.x, q.y, 0, q.x, q.y, rr)
+          g.addColorStop(0, `rgba(58,50,48,${0.5 * Math.min(1, a * 1.5)})`)
+          g.addColorStop(1, 'rgba(58,50,48,0)')
+          f.fillStyle = g
           f.beginPath()
-          f.arc(q.x, q.y, q.r * (1.6 - a * 0.6), 0, Math.PI * 2)
+          f.arc(q.x, q.y, rr, 0, Math.PI * 2)
           f.fill()
+        } else if (q.k === 'fireball') {
+          const t = 1 - a
+          const rr = q.r * (0.5 + t * 1.1)
+          const heat = Math.max(0, 1 - t * 1.6)
+          const g = f.createRadialGradient(q.x, q.y, 0, q.x, q.y, rr)
+          if (q.color === 'green') {
+            g.addColorStop(
+              0,
+              `rgba(${Math.round(150 + 100 * heat)},255,${Math.round(140 + 100 * heat)},${a})`,
+            )
+            g.addColorStop(0.45, `rgba(60,230,80,${a * 0.8})`)
+            g.addColorStop(1, 'rgba(10,90,20,0)')
+          } else {
+            g.addColorStop(
+              0,
+              `rgba(255,${Math.round(180 + 70 * heat)},${Math.round(80 + 150 * heat)},${a})`,
+            )
+            g.addColorStop(0.45, `rgba(255,${Math.round(90 + 60 * heat)},20,${a * 0.85})`)
+            g.addColorStop(1, 'rgba(120,20,5,0)')
+          }
+          f.globalCompositeOperation = 'lighter'
+          f.fillStyle = g
+          f.beginPath()
+          f.arc(q.x, q.y, rr, 0, Math.PI * 2)
+          f.fill()
+          f.globalCompositeOperation = 'source-over'
+        } else if (q.k === 'debris') {
+          f.save()
+          f.translate(q.x, q.y)
+          f.rotate(q.rot)
+          f.globalAlpha = Math.min(1, a * 3)
+          f.fillStyle = q.color
+          f.fillRect(-q.r, -q.r * 0.6, q.r * 2, q.r * 1.2)
+          f.restore()
+        } else if (q.k === 'ember') {
+          f.globalCompositeOperation = 'lighter'
+          f.globalAlpha = a * (0.55 + 0.45 * Math.random())
+          f.fillStyle = q.color
+          f.beginPath()
+          f.arc(q.x, q.y, q.r, 0, Math.PI * 2)
+          f.fill()
+          f.globalCompositeOperation = 'source-over'
         } else {
           f.globalCompositeOperation = 'lighter'
           f.globalAlpha = a
@@ -683,6 +1242,17 @@ export function Bunny() {
           f.globalCompositeOperation = 'source-over'
         }
         f.globalAlpha = 1
+      }
+
+      // raclette (image faite dans ChatGPT) : le pointeur est au milieu de la lame
+      if (wipe.current.on && p.x >= 0 && raclette?.complete) {
+        const rw = bladeW()
+        const rh = (rw * raclette.naturalHeight) / raclette.naturalWidth
+        f.save()
+        f.translate(p.x, p.y)
+        f.rotate(p.down ? 0.05 : 0)
+        f.drawImage(raclette, -rw / 2, -7, rw, rh)
+        f.restore()
       }
 
       // viseur
@@ -742,7 +1312,13 @@ export function Bunny() {
     pointer.current.down = false
   }
 
-  const showArmory = ids.length > 0 || !!weapon
+  const showArmory = !cleaning && (ids.length > 0 || !!weapon)
+  const available = [
+    SAINTE_GRENADE,
+    ...SECRETS.filter((x) => unlocked.includes(x.game)).flatMap((x) => x.weapons),
+    ...WEAPONS,
+  ]
+  const locked = SECRETS.filter((x) => !unlocked.includes(x.game))
   return (
     <>
       <canvas
@@ -758,6 +1334,62 @@ export function Bunny() {
         aria-hidden="true"
         className="pointer-events-none fixed inset-0 z-[64]"
       />
+      {cleaning && (
+        <>
+          <div
+            aria-hidden="true"
+            className="fixed inset-0 z-[66] cursor-none touch-none select-none"
+            onPointerDown={(e) => {
+              e.preventDefault()
+              ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
+              aim(e)
+              pointer.current.down = true
+              wipe.current.last = { x: e.clientX, y: e.clientY }
+            }}
+            onPointerMove={(e) => {
+              aim(e)
+              const last = wipe.current.last
+              if (!pointer.current.down || !last) return
+              squeegee(last.x, last.y, e.clientX, e.clientY)
+              wipe.current.last = { x: e.clientX, y: e.clientY }
+            }}
+            onPointerUp={() => {
+              pointer.current.down = false
+              wipe.current.last = null
+            }}
+            onPointerCancel={() => {
+              pointer.current.down = false
+              wipe.current.last = null
+            }}
+            onPointerLeave={() => (pointer.current.x = -100)}
+          />
+          <div
+            role="status"
+            className="fixed top-20 left-1/2 z-[70] w-[min(360px,calc(100vw-24px))] -translate-x-1/2 animate-rise border-2 border-christmas-gold bg-christmas-night px-4 py-3 text-christmas-snow shadow-[5px_5px_0_var(--color-christmas-red)]"
+          >
+            <p className="font-display text-base font-bold">Nettoyage de la vitre</p>
+            <p className="mt-0.5 text-sm text-christmas-snow/75">
+              Maintiens le clic et passe la raclette sur le sang.
+            </p>
+            <div className="mt-2.5 h-2 overflow-hidden bg-white/10">
+              <div
+                className="h-full bg-christmas-gold transition-[width] duration-300 ease-out"
+                style={{ width: `${cleanPct}%` }}
+              />
+            </div>
+            <div className="mt-2 flex items-center justify-between text-xs">
+              <span className="tabular-nums">{cleanPct} % propre</span>
+              <button
+                type="button"
+                onClick={() => endClean(true)}
+                className="font-semibold text-christmas-snow/70 underline underline-offset-2 hover:text-christmas-gold"
+              >
+                Laisser comme ça
+              </button>
+            </div>
+          </div>
+        </>
+      )}
       {weapon && (
         <div
           aria-hidden="true"
@@ -771,6 +1403,9 @@ export function Bunny() {
       )}
       {showArmory && (
         <Armory
+          weapons={available}
+          locked={locked}
+          onTyped={(t) => unlockFrom(squash(t))}
           weapon={weapon}
           onPick={(w) => {
             setWeapon(w)
@@ -804,6 +1439,7 @@ function OneBunny({ id, ctx }: { id: number; ctx: React.RefObject<Ctx> }) {
   const [holes, setHoles] = useState<Hole[]>([])
   const [fade, setFade] = useState(false)
   const [gibbed, setGibbed] = useState(false)
+  const [arrows, setArrows] = useState<{ id: number; x: number; y: number; a: number }[]>([])
   const el = useRef<HTMLDivElement>(null)
   // état physique, hors React pour tourner à 60 i/s
   const s = useRef({
@@ -922,6 +1558,47 @@ function OneBunny({ id, ctx }: { id: number; ctx: React.RefObject<Ctx> }) {
     const st = s.current
     if (st.gone) return
     const now = performance.now()
+    if (h.portal) {
+      // un portail s'ouvre sous lui, un autre au plafond : il tombe de tout en haut
+      if (st.phase === 'held') return
+      ctx.current.portal(h.x, h.y, 'rgb(90,170,255)')
+      st.x = clamp(st.x, st.size, window.innerWidth - st.size)
+      st.y = window.innerHeight - height() - 6
+      ctx.current.portal(st.x, 24, 'rgb(255,150,40)')
+      st.phase = 'fly'
+      st.sink = 0
+      st.vx = rand(-80, 80)
+      st.vy = -1900
+      return
+    }
+    if (h.arrow !== undefined) {
+      // la flèche reste plantée là où elle est entrée, et suit le lapin (ou son cadavre)
+      const rc = el.current?.getBoundingClientRect()
+      if (rc) {
+        const rad = (-st.rot * Math.PI) / 180
+        const dx = h.x - (rc.left + rc.width / 2)
+        const dy = h.y - (rc.top + rc.height / 2)
+        const lx = dx * Math.cos(rad) - dy * Math.sin(rad)
+        const ly = dx * Math.sin(rad) + dy * Math.cos(rad)
+        const hh = height()
+        const a = h.arrow + rad
+        setArrows((l) => [
+          ...l.slice(-7),
+          {
+            id: now,
+            x: clamp(st.size / 2 + lx, 6, st.size - 6),
+            y: clamp(hh / 2 + ly, 6, hh - 6),
+            a,
+          },
+        ])
+      }
+    }
+    if (h.w.special === 'gravity' && st.phase !== 'held') {
+      st.phase = 'fly'
+      st.sink = 0
+      st.vx = h.kx
+      st.vy = h.ky
+    }
     st.hp -= h.dmg
     st.hurt = now
     ctx.current.blood(h.x, h.y, Math.min(70, 5 + h.dmg * 0.35) * h.w.gore, h.kx, h.ky)
@@ -1221,6 +1898,21 @@ function OneBunny({ id, ctx }: { id: number; ctx: React.RefObject<Ctx> }) {
             }}
           />
         </button>
+        {arrows.map((ar) => (
+          <span
+            key={ar.id}
+            aria-hidden="true"
+            className="pointer-events-none absolute h-[2.5px] w-[36px] origin-[0_50%] rounded-full bg-[rgb(122,84,50)]"
+            style={{
+              left: ar.x,
+              top: ar.y,
+              transform: `translateY(-50%) rotate(${ar.a + Math.PI}rad)`,
+            }}
+          >
+            <span className="absolute -top-[4px] -right-[2px] h-[10px] w-[11px] bg-christmas-red [clip-path:polygon(0_50%,100%_0,72%_50%,100%_100%)]" />
+            <span className="absolute -top-[2.5px] -left-[3px] size-[7px] rounded-full bg-[rgb(130,6,16)]" />
+          </span>
+        ))}
       </div>
     </>
   )

@@ -1,9 +1,22 @@
 // Armurerie anti-lapins : s'ouvre quand un lapin de Pâques débarque (voir Bunny.tsx).
-// On choisit une arme parmi les 204 (12 armes de base × 17 effets, src/lib/weapons.ts), on vise
-// et on tire sur tout l'écran ; Échap ou « Ranger » pour retrouver la souris normale.
+// On choisit une arme (src/lib/weapons.ts), on vise et on tire sur tout l'écran ; Échap ou
+// « Ranger » pour retrouver la souris normale. Les armes secrètes se débloquent en tapant le nom
+// de leur jeu, par exemple dans la recherche.
 import { useMemo, useState } from 'react'
-import { Bomb, Crosshair, Flame, Minus, Rabbit, Search, X, Zap } from 'lucide-react'
-import { BASES, WEAPONS, type Kind, type Weapon } from '@/lib/weapons'
+import {
+  ArrowUpRight,
+  Bomb,
+  Crosshair,
+  Flame,
+  Lock,
+  Minus,
+  Rabbit,
+  Search,
+  X,
+  Zap,
+} from 'lucide-react'
+import { BASES, type Kind, type Secret, type Weapon } from '@/lib/weapons'
+import { WeaponGlyph } from '@/components/WeaponGlyph'
 import { cn } from '@/lib/utils'
 
 const ICON: Record<Kind, typeof Crosshair> = {
@@ -11,9 +24,13 @@ const ICON: Record<Kind, typeof Crosshair> = {
   explode: Bomb,
   stream: Flame,
   beam: Zap,
+  arrow: ArrowUpRight,
 }
 
 type Props = {
+  weapons: Weapon[]
+  locked: Secret[]
+  onTyped: (text: string) => void
   weapon: Weapon | null
   onPick: (w: Weapon | null) => void
   open: boolean
@@ -22,7 +39,17 @@ type Props = {
   kills: number
 }
 
-export function Armory({ weapon, onPick, open, onOpen, alive, kills }: Props) {
+export function Armory({
+  weapons,
+  locked,
+  onTyped,
+  weapon,
+  onPick,
+  open,
+  onOpen,
+  alive,
+  kills,
+}: Props) {
   const [q, setQ] = useState('')
   const [base, setBase] = useState<string | null>(null)
   const list = useMemo(() => {
@@ -32,12 +59,12 @@ export function Armory({ weapon, onPick, open, onOpen, alive, kills }: Props) {
       .replace(/\p{M}/gu, '')
       .split(/\s+/)
       .filter(Boolean)
-    return WEAPONS.filter((w) => {
-      if (base && w.base.id !== base) return false
+    return weapons.filter((w) => {
+      if (base === 'special' ? !w.special : base && w.base.id !== base) return false
       const n = w.name.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')
       return words.every((x) => n.includes(x))
     })
-  }, [q, base])
+  }, [q, base, weapons])
 
   if (!open)
     return (
@@ -47,7 +74,7 @@ export function Armory({ weapon, onPick, open, onOpen, alive, kills }: Props) {
         className="fixed right-3 bottom-3 z-[70] flex items-center gap-2 border-2 border-christmas-gold bg-christmas-night px-3 py-2 text-sm font-semibold text-christmas-snow shadow-[4px_4px_0_var(--color-christmas-red)] transition-transform duration-150 hover:-translate-y-0.5"
       >
         <Crosshair className="size-4 text-christmas-gold" aria-hidden="true" />
-        {weapon ? weapon.name : `Armurerie (${WEAPONS.length})`}
+        {weapon ? weapon.name : `Armurerie (${weapons.length})`}
       </button>
     )
 
@@ -101,14 +128,17 @@ export function Armory({ weapon, onPick, open, onOpen, alive, kills }: Props) {
         <Search className="size-4 text-christmas-snow/60" aria-hidden="true" />
         <input
           value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder={`Chercher parmi ${WEAPONS.length} armes`}
+          onChange={(e) => {
+            setQ(e.target.value)
+            onTyped(e.target.value)
+          }}
+          placeholder={`Chercher parmi ${weapons.length} armes`}
           className="w-full bg-transparent text-sm text-christmas-snow outline-none placeholder:text-christmas-snow/45"
         />
       </label>
 
       <div className="mt-2 flex shrink-0 [scrollbar-width:thin] gap-1.5 overflow-x-auto px-3 pb-1.5">
-        {[{ id: null, name: 'Toutes' }, ...BASES].map((b) => (
+        {[{ id: null, name: 'Toutes' }, { id: 'special', name: 'Spéciales' }, ...BASES].map((b) => (
           <button
             key={b.id ?? 'all'}
             type="button"
@@ -128,6 +158,7 @@ export function Armory({ weapon, onPick, open, onOpen, alive, kills }: Props) {
       <ul className="min-h-0 flex-1 [scrollbar-width:thin] overflow-y-auto px-2 pb-2">
         {list.map((w) => {
           const Icon = ICON[w.kind]
+          const glyph = w.special
           const on = weapon?.id === w.id
           return (
             <li key={w.id}>
@@ -140,7 +171,11 @@ export function Armory({ weapon, onPick, open, onOpen, alive, kills }: Props) {
                   on ? 'bg-christmas-gold/20' : 'hover:bg-white/8',
                 )}
               >
-                <Icon className="size-4 shrink-0" style={{ color: w.color }} aria-hidden="true" />
+                {glyph ? (
+                  <WeaponGlyph kind={glyph} className="size-5 shrink-0" />
+                ) : (
+                  <Icon className="size-4 shrink-0" style={{ color: w.color }} aria-hidden="true" />
+                )}
                 <span className="min-w-0 flex-1 truncate">{w.name}</span>
                 <span className="shrink-0 text-[11px] text-christmas-snow/55 tabular-nums">
                   {w.dmg * w.pellets} dég · {Math.round(60000 / w.rate)}/min
@@ -149,6 +184,22 @@ export function Armory({ weapon, onPick, open, onOpen, alive, kills }: Props) {
             </li>
           )
         })}
+        {!q &&
+          (base === null || base === 'special') &&
+          locked.map((sct) => (
+            <li
+              key={sct.game}
+              className="flex items-start gap-2.5 px-2 py-1.5 text-sm text-christmas-snow/60"
+            >
+              <Lock className="mt-0.5 size-4 shrink-0 text-christmas-gold/70" aria-hidden="true" />
+              <span className="min-w-0 flex-1">
+                <span className="block font-semibold text-christmas-snow/80">
+                  Arme secrète · tape le nom de son jeu
+                </span>
+                <span className="block text-xs">{sct.hint}</span>
+              </span>
+            </li>
+          ))}
         {!list.length && (
           <li className="px-2 py-4 text-center text-sm text-christmas-snow/60">
             Aucune arme ne porte ce nom.
