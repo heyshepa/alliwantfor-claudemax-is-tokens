@@ -20,7 +20,7 @@ export function Toaster({ children }: { children: ReactNode }) {
       ...t.slice(-2),
       { id, message, tone: opts.tone ?? 'ok', action: opts.action },
     ])
-    setTimeout(() => dismiss(id), opts.action ? 6000 : 4000)
+    setTimeout(() => dismiss(id), 5000)
   }, [])
 
   return (
@@ -28,14 +28,14 @@ export function Toaster({ children }: { children: ReactNode }) {
       {children}
       {/* au-dessus des lapins, du sang et de l'armurerie (z-60 à z-70), sous la transition de l'enfer (z-100) */}
       <div
-        className="pointer-events-none fixed inset-x-0 bottom-4 z-[90] flex flex-col items-center gap-2 px-4"
+        className="pointer-events-none fixed top-[42%] right-4 z-[90] flex w-[calc(100%-2rem)] max-w-xs -translate-y-1/2 flex-col items-end gap-2"
         role="status"
         aria-live="polite"
       >
         {toasts.map((t) => (
           <div
             key={t.id}
-            className="pointer-events-auto flex w-full max-w-md animate-toast-in items-center gap-3 card-snow rounded-2xl py-3 pr-2 pl-4 text-sm"
+            className="pointer-events-auto flex w-full animate-toast-in items-center gap-3 card-snow rounded-2xl py-3 pr-2 pl-4 text-sm"
           >
             {t.tone === 'ok' ? (
               <CircleCheck className="size-5 shrink-0 text-christmas-green" strokeWidth={2.4} />
