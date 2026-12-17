@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Link } from 'react-router'
-import { Music, Pause, Play, Volume2, VolumeX } from 'lucide-react'
+import { Maximize, Minimize, Music, Pause, Play, Volume2, VolumeX } from 'lucide-react'
 import { setMuted, useMuted } from '@/lib/sounds'
 
 // Page des crédits, tout en ASCII : défile comme un générique de fin, et les dessins sont
@@ -234,22 +235,80 @@ export function CreditsPage() {
     )
   }
 
+  // vrai plein écran du navigateur (API Fullscreen), en plus de la page qui couvre la fenêtre
+  const stage = useRef<HTMLElement>(null)
+  const [full, setFull] = useState(false)
+  const canFullscreen = typeof document !== 'undefined' && !!document.fullscreenEnabled
+  useEffect(() => {
+    const on = () => setFull(!!document.fullscreenElement)
+    document.addEventListener('fullscreenchange', on)
+    return () => {
+      document.removeEventListener('fullscreenchange', on)
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {})
+    }
+  }, [])
+  const toggleFullscreen = () => {
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {})
+    else stage.current?.requestFullscreen().catch(() => {})
+  }
+
   const text = credits(frame)
 
-  return (
+  return createPortal(
+    // plein écran : le générique recouvre toute la fenêtre (en-tête et pied du site compris) ;
+    // le bouton « Plein écran » passe en plus le navigateur en plein écran (Échap pour sortir)
     <section
+      ref={stage}
       aria-label="Crédits"
-      className="mx-auto max-w-5xl animate-rise border-[3px] border-christmas-night bg-christmas-night shadow-[7px_7px_0_var(--color-christmas-gold)]"
+      className="fixed inset-0 z-[80] bg-christmas-night bg-[url(/credits/decor.webp)] bg-cover bg-[position:50%_25%]"
     >
-      <header className="flex items-center gap-3 border-b border-christmas-gold/25 px-4 py-2.5 font-mono text-xs text-christmas-gold uppercase">
-        <span aria-hidden="true">{'>'}_</span>
-        credits.txt
-        <audio ref={music} src="/credits/musique.mp3" loop preload="auto" />
+      <audio ref={music} src="/credits/musique.mp3" loop preload="auto" />
+
+      {/* le générique défile dans le ciel, au centre du décor */}
+      <div
+        className={
+          (scrolling
+            ? '[container-type:size] overflow-hidden [mask-image:linear-gradient(transparent,black_10%,black_90%,transparent)] '
+            : 'overflow-auto ') +
+          'absolute inset-x-[5%] top-[14%] bottom-[24%] sm:inset-x-[20%] sm:top-[12%] sm:bottom-[26%]'
+        }
+      >
+        {scrolling && (
+          <pre
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 overflow-hidden font-mono text-[10px] leading-snug whitespace-pre text-christmas-snow/30 sm:text-[13px] lg:text-[16px]"
+          >
+            {snow(flakes, frame)}
+          </pre>
+        )}
+        <div
+          className={scrolling ? 'absolute inset-x-0 top-[30%] credits-roll' : undefined}
+          style={scrolling ? { animationPlayState: paused ? 'paused' : 'running' } : undefined}
+        >
+          <pre className="relative mx-auto w-fit px-2 py-4 font-mono text-[10px] leading-snug whitespace-pre text-christmas-snow [text-shadow:0_1px_6px_rgb(0_0_0/0.8)] sm:text-[13px] lg:text-[16px]">
+            {text.map((l, i) => (
+              <span key={i} className={l.gold ? 'block text-christmas-gold' : 'block'}>
+                {l.text || ' '}
+              </span>
+            ))}
+          </pre>
+        </div>
+      </div>
+
+      {/* commandes, en haut */}
+      <div className="absolute inset-x-3 top-3 flex flex-wrap items-center gap-2 font-mono text-xs uppercase">
+        <Link
+          to="/"
+          className="inline-flex items-center gap-1.5 border border-christmas-gold/50 bg-christmas-night/70 px-2 py-1 text-christmas-snow backdrop-blur-sm hover:border-christmas-gold hover:text-christmas-gold"
+        >
+          {'<'} retour au site
+        </Link>
+        <span className="ml-auto" />
         {blocked && !muted && !paused && (
           <button
             type="button"
             onClick={startMusic}
-            className="ml-auto inline-flex animate-pulse items-center gap-1.5 border border-christmas-gold bg-christmas-gold px-2 py-1 font-bold text-christmas-night"
+            className="inline-flex animate-pulse items-center gap-1.5 border border-christmas-gold bg-christmas-gold px-2 py-1 font-bold text-christmas-night"
           >
             <Music className="size-3.5" aria-hidden="true" />
             Lancer la musique
@@ -260,7 +319,7 @@ export function CreditsPage() {
           onClick={() => setMuted(!muted)}
           aria-label={muted ? 'Remettre le son' : 'Couper le son'}
           title={muted ? 'Remettre le son' : 'Couper le son'}
-          className={`${blocked && !muted && !paused ? '' : 'ml-auto'}inline-flex items-center border border-christmas-gold/50 px-2 py-1 text-christmas-snow hover:border-christmas-gold hover:text-christmas-gold`}
+          className="inline-flex items-center gap-1.5 border border-christmas-gold/50 bg-christmas-night/70 px-2 py-1 text-christmas-snow backdrop-blur-sm hover:border-christmas-gold hover:text-christmas-gold"
         >
           {muted ? (
             <VolumeX className="size-3.5" aria-hidden="true" />
@@ -272,7 +331,7 @@ export function CreditsPage() {
           <button
             type="button"
             onClick={() => setPaused((p) => !p)}
-            className="inline-flex items-center gap-1.5 border border-christmas-gold/50 px-2 py-1 text-christmas-snow hover:border-christmas-gold hover:text-christmas-gold"
+            className="inline-flex items-center gap-1.5 border border-christmas-gold/50 bg-christmas-night/70 px-2 py-1 text-christmas-snow backdrop-blur-sm hover:border-christmas-gold hover:text-christmas-gold"
           >
             {paused ? (
               <Play className="size-3.5" aria-hidden="true" />
@@ -282,48 +341,25 @@ export function CreditsPage() {
             {paused ? 'Reprendre' : 'Pause'}
           </button>
         )}
-      </header>
-
-      {/* décor peint (ChatGPT) : une fenêtre de Noël ; le générique défile dans le ciel, au centre */}
-      <div className="relative h-[78vh] bg-[url(/credits/decor.webp)] bg-cover bg-center sm:aspect-[3/2] sm:h-auto">
-        <div
-          className={
-            scrolling
-              ? '[container-type:size] absolute inset-x-[7%] top-[9%] bottom-[24%] overflow-hidden [mask-image:linear-gradient(transparent,black_10%,black_90%,transparent)] sm:right-[12.5%] sm:bottom-[25%] sm:left-[13.5%]'
-              : 'absolute inset-x-[7%] top-[9%] bottom-[24%] overflow-auto sm:right-[12.5%] sm:bottom-[25%] sm:left-[13.5%]'
-          }
-        >
-          {scrolling && (
-            <pre
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 overflow-hidden font-mono text-[10px] leading-snug whitespace-pre text-christmas-snow/30 sm:text-[13px] lg:text-[15px]"
-            >
-              {snow(flakes, frame)}
-            </pre>
-          )}
-          <div
-            className={scrolling ? 'absolute inset-x-0 top-[30%] credits-roll' : undefined}
-            style={scrolling ? { animationPlayState: paused ? 'paused' : 'running' } : undefined}
+        {canFullscreen && (
+          <button
+            type="button"
+            onClick={toggleFullscreen}
+            aria-label={full ? 'Quitter le plein écran' : 'Plein écran'}
+            title={full ? 'Quitter le plein écran (Échap)' : 'Plein écran'}
+            className="inline-flex items-center gap-1.5 border border-christmas-gold/50 bg-christmas-night/70 px-2 py-1 text-christmas-snow backdrop-blur-sm hover:border-christmas-gold hover:text-christmas-gold"
           >
-            <pre className="relative mx-auto w-fit px-2 py-4 font-mono text-[10px] leading-snug whitespace-pre text-christmas-snow [text-shadow:0_1px_6px_rgb(0_0_0/0.8)] sm:text-[13px] lg:text-[15px]">
-              {text.map((l, i) => (
-                <span key={i} className={l.gold ? 'block text-christmas-gold' : 'block'}>
-                  {l.text || ' '}
-                </span>
-              ))}
-            </pre>
-          </div>
-        </div>
+            {full ? (
+              <Minimize className="size-3.5" aria-hidden="true" />
+            ) : (
+              <Maximize className="size-3.5" aria-hidden="true" />
+            )}
+          </button>
+        )}
       </div>
-
-      <footer className="border-t border-christmas-gold/25 px-4 py-2.5 font-mono text-xs">
-        <Link
-          to="/"
-          className="text-christmas-snow underline-offset-4 hover:text-christmas-gold hover:underline"
-        >
-          {'<'} retour au site
-        </Link>
-      </footer>
-    </section>
+    </section>,
+    // rendu directement dans <body> : le conteneur <main> du site crée son propre empilement,
+    // qui laisserait passer l’en-tête du site par-dessus
+    document.body,
   )
 }
