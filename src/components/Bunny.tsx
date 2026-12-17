@@ -13,6 +13,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useToast } from '@/components/Toaster'
 import { Armory } from '@/components/Armory'
+import { switchHellMode } from '@/lib/hellMode'
+import { isHunting, setHunt } from '@/lib/hunt'
 import { SAINTE_GRENADE, SECRETS, WEAPONS, squash, type Weapon } from '@/lib/weapons'
 
 import cadre from '../../public/lapin/cadre.json'
@@ -32,8 +34,10 @@ const SPLAT_SPEED = 950 // impact contre un bord à partir duquel il éclate, px
 const HOP_SPEED = 150 // px/s en se promenant
 const RUN_SPEED = 560 // px/s en panique
 const PANIC_MS = 9000 // durée de la panique après le dernier coup de feu
-const ARRIVAL_MS = 30_000 // un nouveau lapin toutes les 30 s
-const BREED_MS = 20_000 // chaque lapin vivant fait un petit toutes les 20 s
+const CALM_MS = 6000 // au calme : s'il n'y a plus de lapin, un autre arrive (un seul à la fois)
+const HUNT_MS = 2500 // chasse infernale : un nouveau lapin toutes les 2,5 s
+const HUNT_WAVE = 6 // lapins qui débarquent d'un coup au début de la chasse
+const BREED_MS = 20_000 // pendant la chasse, chaque lapin vivant fait un petit toutes les 20 s
 const MAX = 80 // lapins (vivants ou cadavres) à l'écran au plus
 const CORPSE_MS = 45_000 // un cadavre reste 45 s
 const GIB_HP = -350 // un cadavre qui descend sous ces PV part en morceaux
@@ -122,7 +126,8 @@ export function Bunny() {
   const toast = useToast()
   const [ids, setIds] = useState<number[]>([])
   const [weapon, setWeapon] = useState<Weapon | null>(null)
-  const [armoryOpen, setArmoryOpen] = useState(true)
+  // au calme, l'armurerie reste repliée en petit bouton ; la chasse l'ouvre
+  const [armoryOpen, setArmoryOpen] = useState(isHunting)
   const [unlocked, setUnlocked] = useState<string[]>([])
   const typedRef = useRef('')
   const live = useRef(new Set<number>())
@@ -158,6 +163,8 @@ export function Bunny() {
   )
 
   const spawn = useCallback(() => {
+    // au calme, un seul lapin à la fois sur le site
+    if (!isHunting() && count.current - corpses.current >= 1) return false
     if (count.current >= MAX) {
       if (!said.current.max) {
         said.current.max = true
@@ -169,11 +176,6 @@ export function Bunny() {
     const id = ++lastId.current
     live.current.add(id)
     setIds((l) => [...l, id])
-    if (!said.current.first) {
-      said.current.first = true
-      setArmoryOpen(true)
-      toast('Un lapin de Pâques s’est infiltré. Prends une arme dans l’armurerie.')
-    }
     refreshScore()
     return true
   }, [toast, refreshScore])
@@ -331,7 +333,7 @@ export function Bunny() {
     unregister: (id) => handles.current.delete(id),
     panicking: () => performance.now() < panicUntil.current,
     breed: () => {
-      if (off.current) return
+      if (off.current || !isHunting()) return
       if (spawn() && !said.current.breed) {
         said.current.breed = true
         toast('Les lapins font des petits. Abats-les avant qu’ils envahissent le site.')
@@ -341,6 +343,10 @@ export function Bunny() {
       kills.current++
       corpses.current++
       refreshScore()
+      if (!isHunting()) {
+        startHuntRef.current()
+        return
+      }
       const now = Date.now()
       if (now - said.current.kill > 2500) {
         said.current.kill = now
@@ -673,6 +679,8 @@ export function Bunny() {
   }
 
   // --- Arrivées ---------------------------------------------------------------------------------
+  // Au calme : un seul lapin se promène (un autre le remplace s'il disparaît).
+  // Chasse infernale : ils débarquent sans arrêt, jusqu'au code STOPPAQUES.
   useEffect(() => {
     // « lapin » tapé : on rappelle les lapins même s'ils étaient coupés
     const summon = () => {
@@ -681,15 +689,42 @@ export function Bunny() {
       localStorage.removeItem(OFF_KEY)
       spawn()
     }
-    const now = () => !off.current && spawn()
     window.addEventListener('santa:bunny', summon)
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
-    const every = reduce ? undefined : setInterval(now, ARRIVAL_MS)
+    let last = 0
+    const tick = () => {
+      if (off.current) return
+      const hunting = isHunting()
+      if (!hunting && reduce) return // pas de surprise pour qui a réduit les animations
+      const now = Date.now()
+      if (now - last < (hunting ? HUNT_MS : CALM_MS)) return
+      last = now
+      spawn()
+    }
+    // rechargement en pleine chasse : la vague revient tout de suite
+    if (isHunting() && !off.current) for (let i = 0; i < HUNT_WAVE; i++) spawn()
+    const first = setTimeout(tick, 1500)
+    const every = setInterval(tick, 500)
     return () => {
       window.removeEventListener('santa:bunny', summon)
+      clearTimeout(first)
       clearInterval(every)
     }
   }, [spawn])
+
+  /** Premier lapin tué : le site passe en enfer, disparaît, et la chasse commence. */
+  const startHunt = () => {
+    setHunt(true)
+    switchHellMode(true)
+    setArmoryOpen(true)
+    toast(
+      'Tu as tué un lapin de Pâques. Les autres arrivent. Plus de site : il faut tous les abattre.',
+    )
+    for (let i = 0; i < HUNT_WAVE; i++)
+      setTimeout(() => isHunting() && !off.current && spawn(), 900 + i * 350)
+  }
+  const startHuntRef = useRef(startHunt)
+  startHuntRef.current = startHunt
 
   // Armes secrètes : taper le nom du jeu (ailleurs que dans un champ) ou le chercher dans l'armurerie
   const unlockFrom = (text: string) => {
@@ -703,6 +738,9 @@ export function Bunny() {
   }
   /** Code STOPPAQUES : plus aucun lapin, plus d'arrivées, page nettoyée. */
   const stopAll = () => {
+    // fin de la chasse : le site revient (il redevient « Noël » une fois la vitre propre)
+    backToNoel.current = isHunting()
+    setHunt(false)
     off.current = true
     localStorage.setItem(OFF_KEY, '1')
     live.current.clear()
@@ -718,6 +756,7 @@ export function Bunny() {
     const d = dirt()
     if (d < 0.002) {
       toast('Code accepté : plus aucun lapin de Pâques. Tape « lapin » pour les faire revenir.')
+      leaveHell()
       return
     }
     // il reste du sang : la raclette apparaît, à passer sur tout l'écran
@@ -779,8 +818,16 @@ export function Bunny() {
       }
   }
 
+  /** Après une chasse, le site repasse en mode Noël. */
+  const backToNoel = useRef(false)
+  const leaveHell = () => {
+    if (!backToNoel.current) return
+    backToNoel.current = false
+    switchHellMode(false)
+  }
   const endClean = (announce: boolean) => {
     wipe.current.on = false
+    leaveHell()
     const cv = canvas.current
     cv?.getContext('2d')?.clearRect(0, 0, cv.width, cv.height)
     setCleaning(false)

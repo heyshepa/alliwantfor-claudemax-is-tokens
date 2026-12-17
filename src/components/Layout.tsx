@@ -9,6 +9,7 @@ import { LogoWord } from '@/components/LogoWord'
 import { HellText } from '@/components/HellText'
 import { HellTransition } from '@/components/HellTransition'
 import { useHellMode } from '@/lib/hellMode'
+import { useHunt } from '@/lib/hunt'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
 
@@ -25,6 +26,8 @@ export function Layout() {
 function Shell() {
   const isHome = useLocation().pathname === '/'
   const hell = useHellMode()
+  // Chasse infernale : le site disparaît, il ne reste que les lapins et l'armurerie
+  const hunt = useHunt()
   return (
     <div
       className="relative flex min-h-svh flex-col bg-christmas-night text-christmas-snow"
@@ -40,8 +43,9 @@ function Shell() {
       <EasterEggs />
       <HellText />
       <HellTransition />
-      <Header />
+      {!hunt && <Header />}
       <main
+        hidden={hunt}
         className={cn(
           'relative z-10 mx-auto w-full max-w-5xl flex-1',
           isHome ? 'px-4 pt-6 pb-20 sm:px-6' : 'px-3 pt-2 pb-8 sm:px-5',
@@ -49,7 +53,10 @@ function Shell() {
       >
         <Outlet />
       </main>
-      <footer className="relative z-10 border-t border-white/8 px-3 py-2 text-center font-mono text-xs text-moon/70">
+      <footer
+        hidden={hunt}
+        className="relative z-10 border-t border-white/8 px-3 py-2 text-center font-mono text-xs text-moon/70"
+      >
         Escape Santa Corp™
       </footer>
     </div>
