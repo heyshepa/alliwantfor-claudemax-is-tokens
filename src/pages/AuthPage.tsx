@@ -5,18 +5,6 @@ import { useToast } from '@/components/Toaster'
 import { Btn, Card, ErrorText, Label } from '@/components/kit'
 import { api, type User } from '@/lib/api'
 
-// Chaussette cachée : « Nicolas » est déjà pris, par le vrai (saint Nicolas, le 6 décembre).
-// Simple blague côté navigateur : un faux refus s'affiche, puis l'inscription passe quand même.
-const isNicolas = (name: string) =>
-  /^(saint |st )?nicolas\b/.test(
-    name
-      .trim()
-      .toLowerCase()
-      .normalize('NFD')
-      .replace(/\p{M}/gu, '')
-      .replace(/[-.\s]+/g, ' '),
-  )
-
 // Une seule page pour la connexion et l'inscription
 export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   const isLogin = mode === 'login'
@@ -34,14 +22,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
-    const nicolas = !isLogin && isNicolas(form.name)
     setBusy(true)
-    if (nicolas) {
-      setError(
-        'Ce prénom est déjà pris : il n’y a qu’un seul Nicolas, et il passe le 6 décembre. Toi, tu n’es qu’un faux père Noël.',
-      )
-      await new Promise((ok) => setTimeout(ok, 2200))
-    }
     setError('')
     try {
       const r = await api<{ user: User }>(
@@ -50,13 +31,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
         form,
       )
       await refresh()
-      toast(
-        nicolas
-          ? `Je rigole. Compte créé : ${r.user.name}, faux père Noël officiel.`
-          : isLogin
-            ? `Connecté : ${r.user.name}`
-            : `Compte créé : ${r.user.name}`,
-      )
+      toast(isLogin ? `Connecté : ${r.user.name}` : `Compte créé : ${r.user.name}`)
       navigate(next, { replace: true })
     } catch (err) {
       setError((err as Error).message)
