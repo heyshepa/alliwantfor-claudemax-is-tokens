@@ -9,7 +9,11 @@ export const EGGS = [
     hint: 'Un vieux code de jeu vidéo, avec les flèches.',
   },
   { id: 'hohoho', name: 'Le traîneau', hint: 'Le rire du père Noël, tapé au clavier.' },
-  { id: 'cadeau', name: 'Le cadeau fugitif', hint: 'Attrape le cadeau dans la navbar.' },
+  {
+    id: 'cadeau',
+    name: 'Le cadeau fugitif',
+    hint: 'Attrape le cadeau qui se cache dans l’en-tête.',
+  },
   {
     id: 'lance-noel',
     name: 'Père Noël tireur d’élite',
