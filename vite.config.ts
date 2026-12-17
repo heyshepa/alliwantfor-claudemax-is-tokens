@@ -6,6 +6,8 @@ import { defineConfig } from 'vite'
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  // Le serveur Docker et un Vite lancé sur l'hôte ne doivent pas effacer le même cache.
+  cacheDir: process.env.VITE_CACHE_DIR || 'node_modules/.vite',
   resolve: {
     // Doit rester synchronisé avec `paths` dans tsconfig.json et tsconfig.app.json.
     alias: {

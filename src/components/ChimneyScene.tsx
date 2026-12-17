@@ -13,6 +13,7 @@
 import '@/vendor/scrollcraft/scrollcraft.js'
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link } from 'react-router'
+import { Snow } from '@/components/Snow'
 
 declare global {
   interface Window {
@@ -187,6 +188,14 @@ export function ChimneyScene() {
         >
           <img data-decor src={`${IMG}/toit.webp`} alt="" className="absolute inset-0 size-full" />
 
+          {/* chaussette cachée : la lune mène au radar du traîneau */}
+          <Link
+            to="/radar"
+            aria-label="La lune : suivre le traîneau sur le radar"
+            className="absolute z-[1] aspect-square w-[11.5%] -translate-1/2 cursor-pointer rounded-full transition-shadow duration-300 ease-out hover:shadow-[0_0_60px_18px_oklch(0.92_0.08_85/.45)] focus-visible:outline-4 focus-visible:outline-christmas-gold"
+            style={{ left: '10%', top: '14.6%' }}
+          />
+
           {/* le père Noël : tombe du ciel, se pose sur le rebord, s'enfonce */}
           <img
             src={`${IMG}/santa-saut.webp`}
@@ -214,12 +223,15 @@ export function ChimneyScene() {
           />
         </div>
 
+        {/* La neige passe devant le toit, puis s'arrête à l'entrée du conduit. */}
+        <Snow className="absolute inset-0 z-10" />
+
         <div
-          className="absolute inset-x-0 top-0 h-[55%] bg-linear-to-b from-[oklch(0.16_0.06_262/.75)] to-transparent"
+          className="pointer-events-none absolute inset-x-0 top-0 h-[55%] bg-linear-to-b from-[oklch(0.16_0.06_262/.75)] to-transparent"
           style={{ opacity: `calc(1 - ${seg(0.14, 0.3)})` }}
         />
         <div
-          className="relative mx-auto max-w-5xl px-6 pt-[clamp(5.5rem,14vh,9rem)]"
+          className="pointer-events-none relative z-20 mx-auto max-w-5xl px-6 pt-[clamp(5.5rem,14vh,9rem)]"
           style={{
             opacity: `calc(1 - ${seg(0.14, 0.26)})`,
             transform: `translateY(calc(${seg(0.14, 0.26)} * -40px))`,

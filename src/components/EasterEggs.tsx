@@ -2,7 +2,8 @@
 //  - le code des rennes ↑ ↑ ↓ ↓ ← → ← → B A : tempête de neige + traîneau
 //  - taper « hohoho » n'importe où : le traîneau traverse le ciel
 //  - cliquer 7 fois sur l'étoile du logo : ouvre le bureau secret /pole-nord
-//  - taper « lapin », ou attendre (parfois) : un lapin de Pâques s'infiltre, à attraper et balancer
+//  - taper « lapin » : un lapin de Pâques s'infiltre (ils arrivent aussi seuls) ; armurerie pour les
+//    abattre, armes secrètes en tapant le nom de leur jeu, code « STOPPAQUES » pour les couper
 //  - un petit mot dans la console pour les curieux
 //  - en mode enfer, un petit diable (HellDealer) propose de se refaire au blackjack : /casino
 import { useEffect, useState } from 'react'

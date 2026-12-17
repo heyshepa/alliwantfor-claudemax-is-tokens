@@ -144,6 +144,17 @@ purgeExpired()
 setInterval(purgeExpired, 10 * 60 * 1000).unref()
 
 // ================= AUTH =================
+// Chaussette cachée : « Nicolas » est déjà pris, par le vrai (saint Nicolas, le 6 décembre).
+const isNicolas = (name) =>
+  /^(saint |st )?nicolas\b/.test(
+    name
+      .trim()
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/\p{M}/gu, '')
+      .replace(/[-.\s]+/g, ' '),
+  )
+
 app.post(
   '/api/auth/register',
   h((req, res) => {
@@ -151,6 +162,12 @@ app.post(
     const email = str(req.body.email, 120).toLowerCase()
     const password = String(req.body.password || '')
     if (!name) return bad(res, 'Indique ton prénom.')
+    if (isNicolas(name))
+      return bad(
+        res,
+        'Ce prénom est déjà pris : il n’y a qu’un seul Nicolas, et il passe le 6 décembre. Toi, tu n’es qu’un faux père Noël.',
+        409,
+      )
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return bad(res, 'E-mail invalide.')
     if (password.length < 6) return bad(res, 'Mot de passe : 6 caractères minimum.')
     if (db.prepare('SELECT 1 FROM users WHERE email = ?').get(email))
