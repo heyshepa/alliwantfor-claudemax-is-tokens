@@ -5,6 +5,7 @@ import { AuthProvider, useAuth } from '@/components/AuthProvider'
 import { Toaster, useToast } from '@/components/Toaster'
 import { Snow } from '@/components/Snow'
 import { EasterEggs } from '@/components/EasterEggs'
+import { HellDealer } from '@/components/HellDealer'
 import { LogoWord } from '@/components/LogoWord'
 import { HellText } from '@/components/HellText'
 import { HellTransition } from '@/components/HellTransition'
@@ -23,7 +24,10 @@ export function Layout() {
 }
 
 function Shell() {
-  const isHome = useLocation().pathname === '/'
+  const { pathname } = useLocation()
+  const isHome = pathname === '/'
+  // le casino des Enfers occupe toute la largeur de l'écran
+  const fullBleed = pathname === '/casino'
   const hell = useHellMode()
   return (
     <div
@@ -38,13 +42,18 @@ function Shell() {
     >
       <Snow />
       <EasterEggs />
+      <HellDealer />
       <HellText />
       <HellTransition />
       <Header />
       <main
         className={cn(
-          'relative z-10 mx-auto w-full max-w-5xl flex-1',
-          isHome ? 'px-4 pt-6 pb-20 sm:px-6' : 'px-3 pt-2 pb-8 sm:px-5',
+          'relative z-10 mx-auto w-full flex-1',
+          fullBleed
+            ? 'max-w-none'
+            : isHome
+              ? 'max-w-5xl px-4 pt-6 pb-20 sm:px-6'
+              : 'max-w-5xl px-3 pt-2 pb-8 sm:px-5',
         )}
       >
         <Outlet />

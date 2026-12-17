@@ -4,6 +4,7 @@
 //  - cliquer 7 fois sur l'étoile du logo : ouvre le bureau secret /pole-nord
 //  - taper « lapin », ou attendre (parfois) : un lapin de Pâques s'infiltre, à attraper et balancer
 //  - un petit mot dans la console pour les curieux
+//  - en mode enfer, un petit diable (HellDealer) propose de se refaire au blackjack : /casino
 import { useEffect, useState } from 'react'
 import { useToast } from '@/components/Toaster'
 import { Bunny } from '@/components/Bunny'
