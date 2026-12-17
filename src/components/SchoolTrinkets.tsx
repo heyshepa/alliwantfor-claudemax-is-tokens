@@ -33,7 +33,7 @@ const TRINKETS: Trinket[] = [
   {
     eggId: 'objet-croissant',
     label: 'Un croissant',
-    message: "C'est lundi ! Une pâtisserie de Clara",
+    message: "C'est lundi ! Une viennoiserie de Clara",
     Art: Croissant,
   },
   {
@@ -45,7 +45,7 @@ const TRINKETS: Trinket[] = [
   {
     eggId: 'objet-crepe',
     label: 'Une crêpe',
-    message: '1 euro pour Nirinah ?',
+    message: '1 euro pour Nirina ?',
     Art: Crepe,
   },
 ]
