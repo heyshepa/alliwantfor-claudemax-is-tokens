@@ -2,9 +2,11 @@
 //  - le code des rennes ↑ ↑ ↓ ↓ ← → ← → B A : tempête de neige + traîneau
 //  - taper « hohoho » n'importe où : le traîneau traverse le ciel
 //  - cliquer 7 fois sur l'étoile du logo : ouvre le bureau secret /pole-nord
+//  - taper « lapin », ou attendre (parfois) : un lapin de Pâques s'infiltre, à attraper et balancer
 //  - un petit mot dans la console pour les curieux
 import { useEffect, useState } from 'react'
 import { useToast } from '@/components/Toaster'
+import { Bunny } from '@/components/Bunny'
 
 const KONAMI = [
   'ArrowUp',
@@ -42,6 +44,11 @@ export function EasterEggs() {
       const target = e.target as HTMLElement
       if (target.closest('input, textarea')) return
       typed = (typed + (e.key.length === 1 ? e.key.toLowerCase() : '')).slice(-6)
+      if (typed.endsWith('lapin')) {
+        window.dispatchEvent(new Event('santa:bunny'))
+        toast('Un lapin de Pâques s’est infiltré. Attrape-le et balance-le.')
+        typed = ''
+      }
       if (typed === 'hohoho') {
         setFlight((f) => f + 1)
         toast('Ho ho ho ! Le traîneau est passé juste au-dessus de toi.')
@@ -57,8 +64,12 @@ export function EasterEggs() {
     }
   }, [toast])
 
-  if (!flight) return null
-  return <Sleigh key={flight} />
+  return (
+    <>
+      <Bunny />
+      {flight > 0 && <Sleigh key={flight} />}
+    </>
+  )
 }
 
 function Sleigh() {
