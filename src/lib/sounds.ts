@@ -114,7 +114,7 @@ export function shotSound(w: Weapon): Sound | null {
     case 'invoke':
       return 'roquettes'
     case 'kaiju':
-      return 'bfg'
+      return null // il rugit (bfg) quand il commence à cracher, pas au clic
   }
   switch (w.base.id) {
     case 'pistolet':

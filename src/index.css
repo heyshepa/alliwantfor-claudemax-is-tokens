@@ -164,7 +164,10 @@
   --animate-shake: shake 0.45s var(--ease-in-out-cubic);
   --animate-pop: pop 0.5s var(--ease-back-out) both;
   --animate-sleigh: sleigh 8s linear forwards;
-  --animate-kaiju: kaiju 2.8s var(--ease-out-quint) both;
+  --animate-kaiju-in: kaiju-in 2.3s cubic-bezier(0.3, 0, 0.4, 1) both;
+  --animate-kaiju-out: kaiju-out 2.2s cubic-bezier(0.6, 0, 0.7, 1) both;
+  --animate-kaiju-step: kaiju-step 0.55s ease-in-out infinite alternate;
+  --animate-kaiju-roar: kaiju-roar 0.12s linear infinite alternate;
   --animate-peek-left: peek-left 3s var(--ease-out-quint) both;
   --animate-peek-right: peek-right 3s var(--ease-out-quint) both;
   --animate-peek-up: peek-up 3s var(--ease-out-quint) both;
@@ -300,27 +303,37 @@
       transform: rotate(12deg);
     }
   }
-  /* kaïju : surgit du bas, tremble en rugissant, redescend */
-  @keyframes kaiju {
-    0% {
-      transform: translate(-50%, 100%);
+  /* kaïju : entre à pied par la gauche, se dandine en marchant, tremble en crachant */
+  @keyframes kaiju-in {
+    from {
+      transform: translateX(-105%);
     }
-    30% {
-      transform: translate(-50%, 8%);
+    to {
+      transform: translateX(4vw);
     }
-    40%,
-    60% {
-      transform: translate(-50%, 6%) rotate(-1.5deg);
+  }
+  @keyframes kaiju-out {
+    from {
+      transform: translateX(4vw);
     }
-    50%,
-    70% {
-      transform: translate(-50%, 6%) rotate(1.5deg);
+    to {
+      transform: translateX(-110%);
     }
-    80% {
-      transform: translate(-50%, 8%);
+  }
+  @keyframes kaiju-step {
+    from {
+      transform: translateY(0) rotate(-3deg);
     }
-    100% {
-      transform: translate(-50%, 105%);
+    to {
+      transform: translateY(-4%) rotate(3deg);
+    }
+  }
+  @keyframes kaiju-roar {
+    from {
+      transform: rotate(-1deg) scale(1.01);
+    }
+    to {
+      transform: rotate(1deg) scale(1.01);
     }
   }
   @keyframes rise {

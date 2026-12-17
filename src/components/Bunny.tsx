@@ -18,6 +18,7 @@ import { switchHellMode } from '@/lib/hellMode'
 import { isHunting, setHunt, useHunt } from '@/lib/hunt'
 import { play, preloadWeapon, shotSound, useMuted } from '@/lib/sounds'
 import { findEgg } from '@/lib/eggs'
+import { cn } from '@/lib/utils'
 import { INVOCATION, SECRETS, WEAPONS, squash, type Weapon } from '@/lib/weapons'
 
 import cadre from '../../public/lapin/cadre.json'
@@ -170,7 +171,10 @@ export function Bunny() {
   const muted = useMuted()
   const [cleanPct, setCleanPct] = useState(0)
   // le kaïju qui surgit du bas de l'écran (arme « Kaïju des neiges »)
-  const [kaiju, setKaiju] = useState<{ id: number; x: number } | null>(null)
+  const [kaiju, setKaiju] = useState<{ id: number; phase: KaijuPhase } | null>(null)
+  const kaijuEl = useRef<HTMLDivElement>(null)
+  /** kaïju en scène : début, et dernière fois que son laser a blessé */
+  const kaijuRun = useRef<{ t0: number; lastHit: number } | null>(null)
   const wipe = useRef({ on: false, start: 0, last: null as null | { x: number; y: number } })
   const [score, setScore] = useState({ alive: 0, kills: 0 })
   const count = useRef(0)
@@ -181,7 +185,7 @@ export function Bunny() {
   const handles = useRef(new Map<number, Handle>())
   const panicUntil = useRef(0)
   const weaponRef = useRef<Weapon | null>(null)
-  const pointer = useRef({ x: -100, y: -100, down: false, last: 0 })
+  const pointer = useRef({ x: -100, y: -100, down: false, last: -Infinity }) // -Infinity : le premier tir part tout de suite, même pour une arme lente
   const canvas = useRef<HTMLCanvasElement>(null) // taches et impacts : restent, puis pâlissent
   const fxCanvas = useRef<HTMLCanvasElement>(null) // tout ce qui bouge : redessiné à chaque image
   const parts = useRef<P[]>([])
@@ -737,32 +741,31 @@ export function Bunny() {
           w,
         })
       if (w.special === 'kaiju') {
-        // il surgit, rugit, puis souffle de la glace sur tous les lapins
-        setKaiju({ id: performance.now(), x })
-        const timer = window.setTimeout(() => {
-          pendingRespect.current.delete(timer)
-          explode(x, y, w)
-          shake(40, true)
-          for (const [, h] of handles.current) {
-            const rc = h.rect()
-            if (!rc) continue
-            const bx = rc.left + rc.width / 2
-            const by = rc.top + rc.height / 2
-            fx.current.push({
-              k: 'bolt',
-              pts: zigzag(x, window.innerHeight - 260, bx, by),
-              life: 0.5,
-              color: 'rgb(140,225,255)',
-            })
-            h.hit({ dmg: 220, x: bx, y: by, kx: 0, ky: 900, w })
-          }
-        }, 1200)
-        pendingRespect.current.add(timer)
-        const gone = window.setTimeout(() => {
-          pendingRespect.current.delete(gone)
+        // il arrive à pied par la gauche, crache un laser qui suit la souris, puis repart
+        if (kaijuRun.current) return
+        const t0 = performance.now()
+        kaijuRun.current = { t0, lastHit: 0 }
+        setKaiju({ id: t0, phase: 'in' })
+        const later = (ms: number, run: () => void) => {
+          const t = window.setTimeout(() => {
+            pendingRespect.current.delete(t)
+            run()
+          }, ms)
+          pendingRespect.current.add(t)
+        }
+        // chaque pas fait trembler l'écran
+        for (const ms of [250, 800, 1350, 1900, KAIJU.out + 300, KAIJU.out + 850, KAIJU.out + 1400])
+          later(ms, () => shake(12, true))
+        later(KAIJU.beam, () => {
+          setKaiju((k) => k && { ...k, phase: 'beam' })
+          play('bfg')
+          shake(30, true)
+        })
+        later(KAIJU.out, () => setKaiju((k) => k && { ...k, phase: 'out' }))
+        later(KAIJU.end, () => {
+          kaijuRun.current = null
           setKaiju(null)
-        }, 2800)
-        pendingRespect.current.add(gone)
+        })
       } else if (w.special === 'respect') {
         const timer = window.setTimeout(() => {
           pendingRespect.current.delete(timer)
@@ -1211,6 +1214,66 @@ export function Bunny() {
         }
       }
 
+      // laser du kaïju : de sa gueule jusqu'à la souris, il blesse tout ce qu'il touche
+      const kr = kaijuRun.current
+      const kel = kaijuEl.current
+      if (kr && kel && now - kr.t0 > KAIJU.beam && now - kr.t0 < KAIJU.out) {
+        const rc = kel.getBoundingClientRect()
+        const mx = rc.left + rc.width * 0.64
+        const my = rc.top + rc.height * 0.16
+        const tx = p.x
+        const ty = p.y
+        const wob = Math.sin(now / 40) * 3
+        f.globalCompositeOperation = 'lighter'
+        f.lineCap = 'round'
+        for (const [lw, a, col] of [
+          [46, 0.12, 'rgb(90,200,255)'],
+          [24, 0.3, 'rgb(120,220,255)'],
+          [10, 0.75, 'rgb(190,240,255)'],
+          [3, 1, 'rgb(255,255,255)'],
+        ] as const) {
+          f.globalAlpha = a
+          f.strokeStyle = col
+          f.lineWidth = lw + wob
+          f.beginPath()
+          f.moveTo(mx, my)
+          f.lineTo(tx, ty)
+          f.stroke()
+        }
+        // boule d'énergie dans la gueule et impact au bout
+        for (const [cx, cy, rr] of [
+          [mx, my, 26],
+          [tx, ty, 34],
+        ] as const) {
+          const g = f.createRadialGradient(cx, cy, 0, cx, cy, rr + wob * 2)
+          g.addColorStop(0, 'rgba(255,255,255,0.95)')
+          g.addColorStop(0.4, 'rgba(140,225,255,0.7)')
+          g.addColorStop(1, 'rgba(90,200,255,0)')
+          f.globalAlpha = 1
+          f.fillStyle = g
+          f.beginPath()
+          f.arc(cx, cy, rr + wob * 2, 0, Math.PI * 2)
+          f.fill()
+        }
+        f.globalAlpha = 1
+        f.globalCompositeOperation = 'source-over'
+        if (Math.random() < 0.6) sparks(tx, ty, 2, 'rgb(170,235,255)')
+        // dégâts tous les 90 ms à ce que le rayon traverse
+        if (now - kr.lastHit > 90) {
+          kr.lastHit = now
+          const kw = weaponRef.current?.special === 'kaiju' ? weaponRef.current : KAIJU_W
+          for (const [, h] of handles.current) {
+            const b = h.rect()
+            if (!b) continue
+            const bx = b.left + b.width / 2
+            const by = b.top + b.height / 2
+            if (segDist(bx, by, mx, my, tx, ty) > 44) continue
+            const a = Math.atan2(ty - my, tx - mx)
+            h.hit({ dmg: 38, x: bx, y: by, kx: Math.cos(a) * 500, ky: 300, w: kw })
+          }
+        }
+      }
+
       // rayon laser
       if (w && w.kind === 'beam' && p.down) {
         const col = w.effect === 'rainbow' ? `hsl(${(now / 4) % 360} 100% 65%)` : w.color
@@ -1566,17 +1629,25 @@ export function Bunny() {
       {kaiju && (
         <div
           key={kaiju.id}
+          ref={kaijuEl}
           aria-hidden="true"
-          className="pointer-events-none fixed bottom-0 z-[64] w-[min(70vw,520px)] -translate-x-1/2 animate-kaiju"
-          style={{ left: kaiju.x }}
+          className={cn(
+            'pointer-events-none fixed bottom-0 left-0 z-[64] w-[min(62vw,480px)]',
+            kaiju.phase === 'out' ? 'animate-kaiju-out' : 'animate-kaiju-in',
+          )}
         >
-          <p className="absolute -top-6 left-1/2 -translate-x-1/2 font-display text-5xl font-black whitespace-nowrap text-[rgb(140,225,255)] [text-shadow:0_4px_0_rgb(10,30,60)] sm:text-7xl">
-            GRAAOUUU !
-          </p>
+          {kaiju.phase === 'beam' && (
+            <p className="absolute top-0 left-[60%] -translate-x-1/2 -translate-y-full animate-rise font-display text-5xl font-black whitespace-nowrap text-[rgb(140,225,255)] [text-shadow:0_4px_0_rgb(10,30,60)] sm:text-7xl">
+              GRAAOUUU !
+            </p>
+          )}
           <img
             src="/kaiju/kaiju.webp"
             alt=""
-            className="w-full drop-shadow-[0_0_40px_rgb(120,220,255)]"
+            className={cn(
+              'w-full origin-bottom drop-shadow-[0_0_40px_rgb(120,220,255)]',
+              kaiju.phase === 'beam' ? 'animate-kaiju-roar' : 'animate-kaiju-step',
+            )}
           />
         </div>
       )}
@@ -1738,6 +1809,20 @@ export function Bunny() {
 }
 
 /** Ligne brisée entre deux points, pour les arcs électriques. */
+type KaijuPhase = 'in' | 'beam' | 'out'
+/** Temps du kaïju, ms : il marche jusqu'à KAIJU.beam, crache jusqu'à KAIJU.out, repart. */
+const KAIJU = { beam: 2300, out: 8800, end: 11000 }
+const KAIJU_W = SECRETS.flatMap((x) => x.weapons).find((x) => x.special === 'kaiju')!
+
+/** Distance d'un point au segment [a, b]. */
+function segDist(px: number, py: number, ax: number, ay: number, bx: number, by: number) {
+  const dx = bx - ax
+  const dy = by - ay
+  const l = dx * dx + dy * dy
+  const t = l ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / l)) : 0
+  return Math.hypot(px - (ax + t * dx), py - (ay + t * dy))
+}
+
 function zigzag(x1: number, y1: number, x2: number, y2: number): [number, number][] {
   const pts: [number, number][] = [[x1, y1]]
   for (let i = 1; i < 8; i++) {
