@@ -5,6 +5,7 @@ import { useAuth } from '@/components/AuthProvider'
 import { useToast } from '@/components/Toaster'
 import { Btn, Card, ErrorText, Label } from '@/components/kit'
 import { api, ApiError, type User } from '@/lib/api'
+import { play } from '@/lib/sounds'
 
 // Une seule page pour la connexion et l'inscription
 export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
@@ -31,6 +32,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
     const fail = (field: typeof bad, msg: string) => {
       setBad(field)
       setError(msg)
+      play('erreur')
     }
     if (!isLogin && !form.name.trim()) return fail('name', 'Indique ton prénom.')
     if (!form.email.trim()) return fail('email', 'Indique ton adresse e-mail.')
@@ -56,6 +58,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
         fail('login', 'Aucun compte ne correspond à cet e-mail et ce mot de passe.')
       } else {
         setError((err as Error).message)
+        play('erreur')
       }
     } finally {
       setBusy(false)
