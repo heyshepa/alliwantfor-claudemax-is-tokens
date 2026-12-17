@@ -348,6 +348,7 @@ export const SECRETS: Secret[] = [
     words: ['worms'],
     hint: 'Des vers de terre en guerre, chacun son tour.',
     weapons: [
+      SAINTE_GRENADE,
       special(
         {
           id: 'mouton',

@@ -17,7 +17,7 @@ import { Armory } from '@/components/Armory'
 import { switchHellMode } from '@/lib/hellMode'
 import { isHunting, setHunt, useHunt } from '@/lib/hunt'
 import { play, preloadWeapon, shotSound } from '@/lib/sounds'
-import { SAINTE_GRENADE, SECRETS, WEAPONS, squash, type Weapon } from '@/lib/weapons'
+import { SECRETS, WEAPONS, squash, type Weapon } from '@/lib/weapons'
 
 import cadre from '../../public/lapin/cadre.json'
 
@@ -743,7 +743,9 @@ export function Bunny() {
       setUnlocked((l) => (l.includes(sct.game) ? l : [...l, sct.game]))
       setArmoryOpen(true)
       typedRef.current = ''
-      toast(`${sct.game} : ${sct.weapons.map((x) => x.name).join(', ')} débloqué dans l’armurerie.`)
+      toast(
+        `${sct.game} : ${sct.weapons.map((x) => x.name).join(' et ')} ${sct.weapons.length > 1 ? 'débloqués' : 'débloqué'} dans l’armurerie.`,
+      )
     }
   }
   /** Code STOPPAQUES : plus aucun lapin, plus d'arrivées, page nettoyée. */
@@ -1389,8 +1391,8 @@ export function Bunny() {
   // Au calme (un seul lapin), pas d'armes : on ne peut que l'attraper et le lancer.
   // Les armes n'arrivent qu'avec la chasse.
   const showArmory = hunt && !cleaning && (ids.length > 0 || !!weapon)
+  // la Sainte Grenade fait partie des armes secrètes de Worms
   const available = [
-    SAINTE_GRENADE,
     ...SECRETS.filter((x) => unlocked.includes(x.game)).flatMap((x) => x.weapons),
     ...WEAPONS,
   ]
