@@ -166,7 +166,6 @@
   --animate-sleigh: sleigh 8s linear forwards;
   --animate-kaiju-in: kaiju-in 2.3s cubic-bezier(0.3, 0, 0.4, 1) both;
   --animate-kaiju-out: kaiju-out 2.2s cubic-bezier(0.6, 0, 0.7, 1) both;
-  --animate-kaiju-step: kaiju-step 0.55s ease-in-out infinite alternate;
   --animate-kaiju-roar: kaiju-roar 0.12s linear infinite alternate;
   --animate-peek-left: peek-left 3s var(--ease-out-quint) both;
   --animate-peek-right: peek-right 3s var(--ease-out-quint) both;
@@ -318,14 +317,6 @@
     }
     to {
       transform: translateX(-110%);
-    }
-  }
-  @keyframes kaiju-step {
-    from {
-      transform: translateY(0) rotate(-3deg);
-    }
-    to {
-      transform: translateY(-4%) rotate(3deg);
     }
   }
   @keyframes kaiju-roar {

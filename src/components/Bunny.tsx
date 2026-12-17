@@ -173,6 +173,21 @@ export function Bunny() {
   // le kaïju qui surgit du bas de l'écran (arme « Kaïju des neiges »)
   const [kaiju, setKaiju] = useState<{ id: number; phase: KaijuPhase } | null>(null)
   const kaijuEl = useRef<HTMLDivElement>(null)
+  // pose affichée (0-3 marche, 4 il charge, 5 il crache)
+  const [kaijuFrame, setKaijuFrame] = useState(0)
+  useEffect(() => {
+    if (!kaiju) return
+    for (let i = 1; i <= KAIJU_FRAMES; i++) new Image().src = `/kaiju/pose-${i}.webp`
+    if (kaiju.phase === 'beam') {
+      setKaijuFrame(4)
+      const t = window.setTimeout(() => setKaijuFrame(5), 450)
+      return () => window.clearTimeout(t)
+    }
+    let f = 0
+    setKaijuFrame(0)
+    const t = window.setInterval(() => setKaijuFrame((f = (f + 1) % 4)), 160)
+    return () => window.clearInterval(t)
+  }, [kaiju])
   /** kaïju en scène : début, et dernière fois que son laser a blessé */
   const kaijuRun = useRef<{ t0: number; lastHit: number } | null>(null)
   const wipe = useRef({ on: false, start: 0, last: null as null | { x: number; y: number } })
@@ -758,7 +773,7 @@ export function Bunny() {
           later(ms, () => shake(12, true))
         later(KAIJU.beam, () => {
           setKaiju((k) => k && { ...k, phase: 'beam' })
-          play('bfg')
+          play('souffle-kaiju')
           shake(30, true)
         })
         later(KAIJU.out, () => setKaiju((k) => k && { ...k, phase: 'out' }))
@@ -1219,8 +1234,9 @@ export function Bunny() {
       const kel = kaijuEl.current
       if (kr && kel && now - kr.t0 > KAIJU.beam && now - kr.t0 < KAIJU.out) {
         const rc = kel.getBoundingClientRect()
-        const mx = rc.left + rc.width * 0.64
-        const my = rc.top + rc.height * 0.16
+        // gueule ouverte de la pose 6 (lueur bleue)
+        const mx = rc.left + rc.width * 0.83
+        const my = rc.top + rc.height * 0.3
         const tx = p.x
         const ty = p.y
         const wob = Math.sin(now / 40) * 3
@@ -1632,7 +1648,7 @@ export function Bunny() {
           ref={kaijuEl}
           aria-hidden="true"
           className={cn(
-            'pointer-events-none fixed bottom-0 left-0 z-[64] w-[min(62vw,480px)]',
+            'pointer-events-none fixed bottom-0 left-0 z-[64] w-[min(70vw,560px)]',
             kaiju.phase === 'out' ? 'animate-kaiju-out' : 'animate-kaiju-in',
           )}
         >
@@ -1642,11 +1658,13 @@ export function Bunny() {
             </p>
           )}
           <img
-            src="/kaiju/kaiju.webp"
+            src={`/kaiju/pose-${kaijuFrame + 1}.webp`}
             alt=""
             className={cn(
               'w-full origin-bottom drop-shadow-[0_0_40px_rgb(120,220,255)]',
-              kaiju.phase === 'beam' ? 'animate-kaiju-roar' : 'animate-kaiju-step',
+              kaiju.phase === 'beam' && 'animate-kaiju-roar',
+              // il repart vers la gauche : on le retourne
+              kaiju.phase === 'out' && '-scale-x-100',
             )}
           />
         </div>
@@ -1811,7 +1829,8 @@ export function Bunny() {
 /** Ligne brisée entre deux points, pour les arcs électriques. */
 type KaijuPhase = 'in' | 'beam' | 'out'
 /** Temps du kaïju, ms : il marche jusqu'à KAIJU.beam, crache jusqu'à KAIJU.out, repart. */
-const KAIJU = { beam: 2300, out: 8800, end: 11000 }
+const KAIJU = { beam: 2300, out: 9300, end: 11500 }
+const KAIJU_FRAMES = 6
 const KAIJU_W = SECRETS.flatMap((x) => x.weapons).find((x) => x.special === 'kaiju')!
 
 /** Distance d'un point au segment [a, b]. */

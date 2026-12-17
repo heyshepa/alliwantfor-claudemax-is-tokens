@@ -77,12 +77,12 @@ export function WeaponGlyph({ kind, className }: { kind: Special; className?: st
             <circle cx="12" cy="12" r="10" />
           </clipPath>
           <image
-            href="/kaiju/kaiju.webp"
+            href="/kaiju/pose-6.webp"
             x="0"
             y="1"
             width="24"
             height="24"
-            preserveAspectRatio="xMidYMin slice"
+            preserveAspectRatio="xMaxYMin slice"
             clipPath={`url(#${clip}-k)`}
           />
           <circle cx="12" cy="12" r="10" fill="none" stroke="rgb(120,220,255)" strokeWidth="1.6" />
