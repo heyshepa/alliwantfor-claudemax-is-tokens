@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { X } from 'lucide-react'
 import { SANTAS } from '@/lib/peresNoel'
+import { findEgg } from '@/lib/eggs'
 import { cn } from '@/lib/utils'
 
 // Calendrier de l'Avent caché (taper « avent ») : 24 cases, chacune cache un des pères Noël de
@@ -39,6 +40,7 @@ function openable(n: number, now = new Date()) {
 }
 
 export function AdventCalendar({ onClose }: { onClose: () => void }) {
+  useEffect(() => findEgg('avent'), [])
   const [opened, setOpened] = useState<number[]>(() => {
     try {
       return JSON.parse(localStorage.getItem(KEY) || '[]')

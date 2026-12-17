@@ -113,6 +113,8 @@ export function shotSound(w: Weapon): Sound | null {
       return 'lance-pierre'
     case 'invoke':
       return 'roquettes'
+    case 'kaiju':
+      return 'bfg'
   }
   switch (w.base.id) {
     case 'pistolet':

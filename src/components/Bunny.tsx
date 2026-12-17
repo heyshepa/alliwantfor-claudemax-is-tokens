@@ -17,6 +17,7 @@ import { Armory } from '@/components/Armory'
 import { switchHellMode } from '@/lib/hellMode'
 import { isHunting, setHunt, useHunt } from '@/lib/hunt'
 import { play, preloadWeapon, shotSound, useMuted } from '@/lib/sounds'
+import { findEgg } from '@/lib/eggs'
 import { INVOCATION, SECRETS, WEAPONS, squash, type Weapon } from '@/lib/weapons'
 
 import cadre from '../../public/lapin/cadre.json'
@@ -168,6 +169,8 @@ export function Bunny() {
   const dogOn = useRef(false)
   const muted = useMuted()
   const [cleanPct, setCleanPct] = useState(0)
+  // le kaïju qui surgit du bas de l'écran (arme « Kaïju des neiges »)
+  const [kaiju, setKaiju] = useState<{ id: number; x: number } | null>(null)
   const wipe = useRef({ on: false, start: 0, last: null as null | { x: number; y: number } })
   const [score, setScore] = useState({ alive: 0, kills: 0 })
   const count = useRef(0)
@@ -733,7 +736,34 @@ export function Bunny() {
           dur: Math.max(60, w.delay),
           w,
         })
-      if (w.special === 'respect') {
+      if (w.special === 'kaiju') {
+        // il surgit, rugit, puis souffle de la glace sur tous les lapins
+        setKaiju({ id: performance.now(), x })
+        const timer = window.setTimeout(() => {
+          pendingRespect.current.delete(timer)
+          explode(x, y, w)
+          shake(40, true)
+          for (const [, h] of handles.current) {
+            const rc = h.rect()
+            if (!rc) continue
+            const bx = rc.left + rc.width / 2
+            const by = rc.top + rc.height / 2
+            fx.current.push({
+              k: 'bolt',
+              pts: zigzag(x, window.innerHeight - 260, bx, by),
+              life: 0.5,
+              color: 'rgb(140,225,255)',
+            })
+            h.hit({ dmg: 220, x: bx, y: by, kx: 0, ky: 900, w })
+          }
+        }, 1200)
+        pendingRespect.current.add(timer)
+        const gone = window.setTimeout(() => {
+          pendingRespect.current.delete(gone)
+          setKaiju(null)
+        }, 2800)
+        pendingRespect.current.add(gone)
+      } else if (w.special === 'respect') {
         const timer = window.setTimeout(() => {
           pendingRespect.current.delete(timer)
           launchBomb()
@@ -786,6 +816,7 @@ export function Bunny() {
 
   /** Premier lapin tué : le site passe en enfer, disparaît, et la chasse commence. */
   const startHunt = () => {
+    findEgg('chasse')
     setHunt(true)
     switchHellMode(true)
     setArmoryOpen(true)
@@ -803,6 +834,7 @@ export function Bunny() {
     for (const sct of SECRETS) {
       if (unlocked.includes(sct.game) || !sct.words.some((x) => text.includes(x))) continue
       setUnlocked((l) => (l.includes(sct.game) ? l : [...l, sct.game]))
+      findEgg(sct.game === 'Godzilla' ? 'kaiju' : 'arme-secrete')
       setArmoryOpen(true)
       typedRef.current = ''
       toast(
@@ -819,6 +851,7 @@ export function Bunny() {
    * sinon (code STOPPAQUES) plus aucun lapin.
    */
   const stopAll = (calm = false) => {
+    if (!calm) findEgg('stoppaques')
     backToNoel.current = isHunting()
     setHunt(false)
     off.current = !calm
@@ -922,6 +955,7 @@ export function Bunny() {
   const throwBone = () => {
     if (dogOn.current) return
     dogOn.current = true
+    findEgg('chien')
     setBone(true)
     window.setTimeout(() => {
       setBone(false)
@@ -1529,6 +1563,23 @@ export function Bunny() {
   const locked = SECRETS.filter((x) => !unlocked.includes(x.game))
   return (
     <>
+      {kaiju && (
+        <div
+          key={kaiju.id}
+          aria-hidden="true"
+          className="pointer-events-none fixed bottom-0 z-[64] w-[min(70vw,520px)] -translate-x-1/2 animate-kaiju"
+          style={{ left: kaiju.x }}
+        >
+          <p className="absolute -top-6 left-1/2 -translate-x-1/2 font-display text-5xl font-black whitespace-nowrap text-[rgb(140,225,255)] [text-shadow:0_4px_0_rgb(10,30,60)] sm:text-7xl">
+            GRAAOUUU !
+          </p>
+          <img
+            src="/kaiju/kaiju.webp"
+            alt=""
+            className="w-full drop-shadow-[0_0_40px_rgb(120,220,255)]"
+          />
+        </div>
+      )}
       <canvas
         ref={canvas}
         aria-hidden="true"
@@ -2097,6 +2148,7 @@ function OneBunny({ id, ctx }: { id: number; ctx: React.RefObject<Ctx> }) {
     ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
     if (!st.dead) stopTimers()
     st.phase = 'held'
+    findEgg('lapin')
     st.rot = 0
     st.sink = 0
     st.trail = [{ x: e.clientX, y: e.clientY, t: performance.now() }]
