@@ -161,6 +161,11 @@
   --animate-pop: pop 0.5s var(--ease-back-out) both;
   --animate-sleigh: sleigh 5.5s linear forwards;
   --animate-toast-in: toast-in 0.35s var(--ease-out-quint) both;
+  --animate-env-float: env-float 4.5s var(--ease-in-out-cubic) infinite alternate;
+  --animate-seal-left: seal-left 0.9s var(--ease-in-quint) forwards;
+  --animate-seal-right: seal-right 0.9s var(--ease-in-quint) forwards;
+  --animate-spark: spark 0.9s var(--ease-out-quint) both;
+  --animate-seal-shine: seal-shine 0.9s var(--ease-out-quint);
 
   @keyframes rise {
     from {
@@ -209,6 +214,53 @@
     }
     to {
       transform: translateY(340px) rotate(25deg);
+    }
+  }
+  /* enveloppe : respiration au repos, sceau brisé, éclats, reflet */
+  @keyframes env-float {
+    from {
+      transform: translateY(0) rotate(-0.4deg);
+    }
+    to {
+      transform: translateY(-7px) rotate(0.4deg);
+    }
+  }
+  @keyframes seal-left {
+    15% {
+      transform: translate(-6px, -2px) rotate(-8deg);
+    }
+    to {
+      transform: translate(-46px, 120px) rotate(-55deg);
+      opacity: 0;
+    }
+  }
+  @keyframes seal-right {
+    15% {
+      transform: translate(6px, -2px) rotate(8deg);
+    }
+    to {
+      transform: translate(50px, 110px) rotate(60deg);
+      opacity: 0;
+    }
+  }
+  @keyframes spark {
+    from {
+      transform: translate(0, 0) scale(1);
+      opacity: 1;
+    }
+    to {
+      transform: translate(var(--dx), var(--dy)) scale(0.2);
+      opacity: 0;
+    }
+  }
+  @keyframes seal-shine {
+    from {
+      transform: translateX(0) skewX(-12deg);
+      opacity: 1;
+    }
+    to {
+      transform: translateX(300%) skewX(-12deg);
+      opacity: 1;
     }
   }
   @keyframes toast-in {
