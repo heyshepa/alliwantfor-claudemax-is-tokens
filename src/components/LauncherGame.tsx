@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { createPortal } from 'react-dom'
+import { useHellMode } from '@/lib/hellMode'
 
 const TARGET = { left: 398, right: 502, y: 210 }
 const GRAVITY = 500
@@ -41,6 +42,7 @@ function step(current: Flight, dt: number): { flight: Flight; result?: Result } 
 }
 
 export function LauncherGame({ onClose }: { onClose: () => void }) {
+  const hell = useHellMode()
   const [start, setStart] = useState<Point>(randomStart)
   const [angle, setAngle] = useState(() => (start.x < 450 ? 55 : 125))
   const [power, setPower] = useState(MIN_POWER)
@@ -215,7 +217,7 @@ export function LauncherGame({ onClose }: { onClose: () => void }) {
         <header className="mb-2 flex items-start justify-between gap-2">
           <div>
             <h2 id="launcher-title" className="retro-title-card text-2xl font-black sm:text-4xl">
-              Lance le Père Noël !
+              {hell ? 'Lance le Père Fouettard !' : 'Lance le Père Noël !'}
             </h2>
             <p className="text-sm font-bold">Vise, maintiens le clic, relâche !</p>
           </div>
@@ -240,7 +242,7 @@ export function LauncherGame({ onClose }: { onClose: () => void }) {
           viewBox="0 0 900 450"
           className="block aspect-2/1 w-full cursor-crosshair touch-none border-4 border-christmas-night bg-christmas-night"
           role="img"
-          aria-label="Le Père Noël doit atterrir dans la cheminée au centre du toit"
+          aria-label={`${hell ? 'Le Père Fouettard' : 'Le Père Noël'} doit atterrir dans la cheminée au centre du toit`}
           onPointerMove={(event) => {
             if (phase === 'aim' && activePointer.current === null) updateAim(event)
           }}
@@ -254,6 +256,7 @@ export function LauncherGame({ onClose }: { onClose: () => void }) {
           }}
         >
           <image
+            data-decor
             href="/cheminee/toit.webp"
             width="900"
             height="450"
@@ -314,7 +317,11 @@ export function LauncherGame({ onClose }: { onClose: () => void }) {
             </text>
           ) : (
             <image
-              href="/cheminee/santa-saut.webp"
+              href={
+                hell
+                  ? '/peres-noel/roles-noel/pere-fouettard/pere-fouettard-transparent.png'
+                  : '/cheminee/santa-saut.webp'
+              }
               x={position.x - 25}
               y={position.y - 78}
               width="50"
