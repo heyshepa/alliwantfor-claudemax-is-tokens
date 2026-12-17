@@ -26,3 +26,6 @@ dist-ssr
 
 # Cache npm utilisé par Docker
 .npm-cache
+
+# Base SQLite et e-mails de démo de l'API
+data

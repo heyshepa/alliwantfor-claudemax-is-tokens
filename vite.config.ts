@@ -17,5 +17,7 @@ export default defineConfig({
     host: true,
     port: 5173,
     strictPort: true,
+    // Les appels /api partent vers l'API Node (npm run dev:api, port 3001).
+    proxy: { '/api': 'http://localhost:3001' },
   },
 })
