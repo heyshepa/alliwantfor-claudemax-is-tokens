@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useToast } from '@/components/Toaster'
 import { cn } from '@/lib/utils'
 import { LauncherGame } from '@/components/LauncherGame'
@@ -9,15 +10,15 @@ const POSITIONS = [
   'top-2 left-[41%]',
   'top-2 left-[59%]',
   'top-2 left-[77%]',
-  'top-[4.5rem] left-[5%]',
-  'top-[4.5rem] left-[23%]',
-  'top-[4.5rem] left-[41%]',
-  'top-[4.5rem] left-[59%]',
-  'top-[4.5rem] left-[77%]',
+  'top-[3.5rem] left-[5%]',
+  'top-[3.5rem] left-[23%]',
+  'top-[3.5rem] left-[41%]',
+  'top-[3.5rem] left-[59%]',
+  'top-[3.5rem] left-[77%]',
 ] as const
 const COLUMNS_PER_BAND = POSITIONS.length / 2
 const CLEARANCE = 12
-const TOP_BAND_BOTTOM = 128
+const TOP_BAND_BOTTOM = 112
 
 const MESSAGES = [
   'Raté ! Réessaie.',
@@ -118,7 +119,7 @@ export function ChaseGift() {
   }, [ready, gameOpen])
   if (!visible) return null
 
-  return (
+  return createPortal(
     <>
       <button
         data-chase-gift
@@ -149,7 +150,8 @@ export function ChaseGift() {
         {opened ? <OpenGift /> : <ClosedGift />}
       </button>
       {gameOpen && <LauncherGame onClose={() => setGameOpen(false)} />}
-    </>
+    </>,
+    document.body,
   )
 }
 
