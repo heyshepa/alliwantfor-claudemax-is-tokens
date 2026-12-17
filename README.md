@@ -17,6 +17,12 @@ Le premier lancement installe les dépendances (environ 1 minute). `Ctrl+C` pour
 **Sans Docker** (Windows, macOS, ou `id -u` différent de 1000) : Node 22.12 ou plus, puis
 `npm install` et `npm run dev`.
 
+## API (secrets du tirage)
+
+Le tirage et les solutions d'énigmes restent sur le serveur. Sans Docker, lancer aussi
+`npm run dev:api` dans un second terminal (et `npm run seed` la première fois pour les données de
+démo). Routes et exemples : voir [server/README.md](server/README.md).
+
 ## Commandes
 
 | Commande         | Rôle                                                   |
