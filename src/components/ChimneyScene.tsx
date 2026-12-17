@@ -157,7 +157,7 @@ export function ChimneyScene() {
     return (
       <section className="relative ml-[calc(50%-50vw)] h-[100svh] w-screen overflow-hidden">
         <div style={cover}>
-          <img src={`${IMG}/salon.webp`} alt="" className="size-full" />
+          <img data-decor src={`${IMG}/salon.webp`} alt="" className="size-full" />
           <img
             src={`${IMG}/santa-brule.webp`}
             alt="Le père Noël, les fesses brûlées, bondit hors de la cheminée"
@@ -185,7 +185,7 @@ export function ChimneyScene() {
             transform: `scale(calc(1 + pow(${seg(0.62, 1)}, 2.2) * 9))`,
           }}
         >
-          <img src={`${IMG}/toit.webp`} alt="" className="absolute inset-0 size-full" />
+          <img data-decor src={`${IMG}/toit.webp`} alt="" className="absolute inset-0 size-full" />
 
           {/* le père Noël : tombe du ciel, se pose sur le rebord, s'enfonce */}
           <img
@@ -201,6 +201,7 @@ export function ChimneyScene() {
           {/* avant-plan : la même image, coupée sous la bouche de la cheminée,
               qui passe devant le père Noël quand il s'enfonce */}
           <img
+            data-decor
             src={`${IMG}/toit.webp`}
             alt=""
             className="absolute inset-0 size-full [clip-path:polygon(0_46.2%,100%_46.2%,100%_100%,0_100%)]"
@@ -283,7 +284,7 @@ export function ChimneyScene() {
       {/* --------------------------------------------------------- 3. le salon */}
       <Act span={2.8} label="Dans le salon" bg={SEAM} fadeIn={0.07}>
         <div style={cover}>
-          <img src={`${IMG}/salon.webp`} alt="" className="absolute inset-0 size-full" />
+          <img data-decor src={`${IMG}/salon.webp`} alt="" className="absolute inset-0 size-full" />
 
           {/* le feu qui vit, et qui s'embrase à l'impact */}
           <div
