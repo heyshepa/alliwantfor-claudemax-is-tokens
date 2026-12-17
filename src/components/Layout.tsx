@@ -1,18 +1,150 @@
-import { Link, Outlet } from 'react-router'
+import { useRef } from 'react'
+import { Link, NavLink, Outlet, useNavigate } from 'react-router'
+import { Bell, LogOut, TreePine, Wrench } from 'lucide-react'
+import { AuthProvider, useAuth } from '@/components/AuthProvider'
+import { Toaster, useToast } from '@/components/Toaster'
+import { Snow } from '@/components/Snow'
+import { EasterEggs } from '@/components/EasterEggs'
+import { api } from '@/lib/api'
+import { cn } from '@/lib/utils'
 
 export function Layout() {
   return (
-    <div className="flex min-h-svh flex-col">
-      <header className="border-b">
-        <nav className="mx-auto flex max-w-5xl items-center gap-6 px-4 py-3">
-          <Link to="/" className="font-semibold">
-            Accueil
-          </Link>
-        </nav>
-      </header>
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">
+    <AuthProvider>
+      <Toaster>
+        <Shell />
+      </Toaster>
+    </AuthProvider>
+  )
+}
+
+function Shell() {
+  return (
+    <div
+      className="relative flex min-h-svh flex-col bg-christmas-night text-christmas-snow"
+      style={{
+        // Lumière de lune venant d'en haut, puis la nuit
+        backgroundImage:
+          'radial-gradient(120% 55% at 50% -10%, oklch(0.36 0.06 255), transparent 70%), linear-gradient(in oklch 180deg, oklch(0.25 0.05 260), oklch(0.2 0.045 262))',
+      }}
+    >
+      <Snow />
+      <EasterEggs />
+      <Header />
+      <main className="relative z-10 mx-auto w-full max-w-5xl flex-1 px-4 pt-6 pb-20 sm:px-6">
         <Outlet />
       </main>
+      <footer className="relative z-10 border-t border-white/8 px-4 py-6 text-center text-[13px] text-moon/70">
+        Fabriqué au Pôle Nord par Escape Santa Corp™. Les pères Noël cachés et les solutions ne
+        quittent jamais le serveur.
+      </footer>
     </div>
+  )
+}
+
+function Header() {
+  const { user, unread, refresh } = useAuth()
+  const navigate = useNavigate()
+  const toast = useToast()
+  const clicks = useRef<number[]>([])
+
+  // 7 clics rapides sur l'étoile : le bureau secret des lutins
+  const onStar = () => {
+    const now = Date.now()
+    clicks.current = [...clicks.current.filter((t) => now - t < 3000), now]
+    if (clicks.current.length >= 7) {
+      clicks.current = []
+      navigate('/pole-nord')
+    }
+  }
+
+  const logout = async () => {
+    await api('POST', '/api/auth/logout')
+    await refresh()
+    toast('Tu es déconnecté. À bientôt sous le sapin.')
+    navigate('/')
+  }
+
+  const link = ({ isActive }: { isActive: boolean }) =>
+    cn(
+      'rounded-lg px-3 py-2 text-sm font-medium transition-colors duration-200',
+      isActive ? 'bg-white/10 text-white' : 'text-moon hover:text-white',
+    )
+
+  return (
+    <header className="relative z-20">
+      <nav className="mx-auto flex max-w-5xl items-center gap-2 px-4 py-4 sm:px-6">
+        <div className="mr-auto flex items-center gap-2.5">
+          <button
+            onClick={onStar}
+            aria-label="Étoile du sapin"
+            className="group rounded-full p-1 outline-none focus-visible:ring-4 focus-visible:ring-christmas-gold/40"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              className="size-7 drop-shadow-[0_0_10px_oklch(0.82_0.15_85/0.7)] transition-transform duration-300 ease-(--ease-back-out) group-hover:rotate-[24deg] group-active:scale-90"
+            >
+              <path
+                d="M12 2.5l2.7 5.9 6.4.7-4.8 4.3 1.4 6.3L12 16.5l-5.7 3.2 1.4-6.3-4.8-4.3 6.4-.7z"
+                fill="oklch(0.84 0.15 85)"
+                stroke="oklch(0.95 0.08 90)"
+                strokeWidth="0.8"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </button>
+          <Link
+            to={user ? '/familles' : '/'}
+            className="font-display text-[17px] leading-none font-bold tracking-tight whitespace-nowrap text-white sm:text-xl"
+          >
+            <span className="hidden min-[400px]:inline">Super </span>Secret{' '}
+            <span className="text-christmas-gold italic">Santa</span>
+          </Link>
+        </div>
+        {user ? (
+          <>
+            <NavLink to="/familles" className={link} aria-label="Mes familles">
+              <TreePine className="size-[18px] sm:hidden" strokeWidth={2.4} />
+              <span className="hidden sm:inline">Mes familles</span>
+            </NavLink>
+            {user.is_superadmin && (
+              <NavLink to="/atelier" className={link} aria-label="Atelier du Grand Lutin">
+                <Wrench className="size-4 sm:hidden" strokeWidth={2.4} />
+                <span className="hidden sm:inline">Atelier</span>
+              </NavLink>
+            )}
+            <NavLink
+              to="/notifications"
+              className={(s) => cn(link(s), 'relative')}
+              aria-label={`Notifications${unread ? ` (${unread} non lues)` : ''}`}
+            >
+              <Bell className="size-[18px]" strokeWidth={2.4} />
+              {unread > 0 && (
+                <span className="absolute -top-0.5 -right-0.5 grid min-w-5 animate-pop place-items-center rounded-full bg-christmas-red px-1 text-[11px] font-bold text-white tabular-nums shadow-[0_0_0_2px_var(--color-christmas-night)]">
+                  {unread}
+                </span>
+              )}
+            </NavLink>
+            <button
+              onClick={logout}
+              className="rounded-lg p-2 text-moon transition-colors hover:text-white"
+              aria-label="Se déconnecter"
+              title="Se déconnecter"
+            >
+              <LogOut className="size-[18px]" strokeWidth={2.4} />
+            </button>
+          </>
+        ) : (
+          <>
+            <NavLink to="/connexion" className={link}>
+              Connexion
+            </NavLink>
+            <Link to="/inscription" className="rounded-xl glow-red px-4 py-2 text-sm font-semibold">
+              Créer un compte
+            </Link>
+          </>
+        )}
+      </nav>
+    </header>
   )
 }
