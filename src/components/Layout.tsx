@@ -4,6 +4,7 @@ import { Bell, LogOut, TreePine, Wrench } from 'lucide-react'
 import { AuthProvider, useAuth } from '@/components/AuthProvider'
 import { Toaster, useToast } from '@/components/Toaster'
 import { Snow } from '@/components/Snow'
+import { SchoolTrinkets } from '@/components/SchoolTrinkets'
 import { EasterEggs } from '@/components/EasterEggs'
 import { HellDealer } from '@/components/HellDealer'
 import { LogoWord } from '@/components/LogoWord'
@@ -54,6 +55,7 @@ function Shell() {
       }}
     >
       <Snow />
+      <SchoolTrinkets />
       <EasterEggs />
       <HellDealer />
       <HellText />

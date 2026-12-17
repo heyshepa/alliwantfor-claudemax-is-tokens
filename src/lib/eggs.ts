@@ -53,6 +53,15 @@ export const EGGS = [
   { id: 'chien', name: 'Le chien nettoyeur', hint: 'Lance un os au lieu de passer la raclette.' },
   { id: 'stoppaques', name: 'Le code anti-lapins', hint: 'Un code façon GTA pour arrêter Pâques.' },
   { id: 'nicolas', name: 'Le faux saint Nicolas', hint: 'Inscris-toi avec le mauvais prénom.' },
+  // objets de l'école qui tombent avec la neige (SchoolTrinkets)
+  { id: 'objet-clope', name: 'La pause clope', hint: 'Ça sent le tabac entre les flocons.' },
+  {
+    id: 'objet-croissant',
+    name: 'Le croissant du lundi',
+    hint: 'Une viennoiserie se glisse dans la neige.',
+  },
+  { id: 'objet-cafe', name: 'Le café silencieux', hint: 'Une tasse fumante tombe du ciel.' },
+  { id: 'objet-crepe', name: 'La crêpe à 1 euro', hint: 'Une crêpe passe de temps en temps.' },
 ] as const
 
 export type EggId = (typeof EGGS)[number]['id']
