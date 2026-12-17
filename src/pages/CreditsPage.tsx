@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link } from 'react-router'
 import { SANTAS } from '@/lib/peresNoel'
+import { findEgg } from '@/lib/eggs'
 import { Maximize, Minimize, Music, Pause, Play, Volume2, VolumeX } from 'lucide-react'
 import { setMuted, useMuted } from '@/lib/sounds'
 
@@ -195,6 +196,7 @@ function snow(flakes: Flake[], f: number) {
 }
 
 export function CreditsPage() {
+  useEffect(() => findEgg('credits'), [])
   const [reduced] = useState(
     () =>
       typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches,

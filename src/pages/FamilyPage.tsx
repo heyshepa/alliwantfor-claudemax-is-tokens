@@ -292,7 +292,11 @@ function Reveal({ d, reload }: { d: FamilyDetail; reload: () => void }) {
           <>
             <Envelope
               open={mis.solved}
-              className={mis.solved ? 'mt-20 mb-1 [--env-w:260px]' : 'mt-2 mb-1 [--env-w:260px]'}
+              className={
+                mis.solved
+                  ? 'mt-[calc(var(--env-w)*0.48)] mb-1 [--env-w:260px]'
+                  : 'mt-2 mb-1 [--env-w:260px]'
+              }
             >
               {mis.receiver && (
                 <>

@@ -14,6 +14,7 @@ import { useHunt } from '@/lib/hunt'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { SantaOfTheDay } from '@/components/SantaOfTheDay'
+import { EggCounter } from '@/components/EggCounter'
 
 export function Layout() {
   return (
@@ -67,7 +68,7 @@ function Shell() {
         hidden={hunt}
         className="relative z-10 border-t border-white/8 px-3 py-2 text-center font-mono text-xs text-moon/70"
       >
-        <SantaOfTheDay /> · Escape Santa Corp™ ·{' '}
+        <SantaOfTheDay /> · <EggCounter /> · Escape Santa Corp™ ·{' '}
         <Link
           to="/credits"
           className="underline-offset-4 hover:text-christmas-gold hover:underline"

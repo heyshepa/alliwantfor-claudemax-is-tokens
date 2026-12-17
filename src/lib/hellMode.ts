@@ -2,6 +2,7 @@
 // dans l'ordre « Satan » dans le logo. Il reste actif d'une visite à l'autre, jusqu'à ce qu'on
 // remette « Santa ». Le site entier change de palette via l'attribut data-mode sur <html>.
 import { useSyncExternalStore } from 'react'
+import { findEgg } from '@/lib/eggs'
 
 const KEY = 'sss:enfer'
 const listeners = new Set<() => void>()
@@ -15,6 +16,7 @@ if (typeof document !== 'undefined') apply(current)
 
 export function setHellMode(on: boolean) {
   if (on === current) return
+  if (on) findEgg('satan')
   current = on
   localStorage.setItem(KEY, on ? '1' : '0')
   apply(on)

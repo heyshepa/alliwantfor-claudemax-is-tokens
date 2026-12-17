@@ -12,6 +12,7 @@ import { useEffect, useState } from 'react'
 import { useToast } from '@/components/Toaster'
 import { Bunny } from '@/components/Bunny'
 import { useMuted } from '@/lib/sounds'
+import { findEgg } from '@/lib/eggs'
 import { SantaSpy } from '@/components/SantaSpy'
 import { AdventCalendar } from '@/components/AdventCalendar'
 
@@ -45,6 +46,7 @@ export function EasterEggs() {
       keys = [...keys, k].slice(-KONAMI.length)
       if (keys.join() === KONAMI.join()) {
         window.dispatchEvent(new Event('santa:blizzard'))
+        findEgg('konami')
         setFlight((f) => f + 1)
         toast('Tempête de neige déclenchée par les rennes. Couvre-toi bien.')
         keys = []
@@ -62,6 +64,7 @@ export function EasterEggs() {
         typed = ''
       }
       if (typed === 'hohoho') {
+        findEgg('hohoho')
         setFlight((f) => f + 1)
         toast('Ho ho ho ! Le traîneau est passé juste au-dessus de toi.')
         typed = ''

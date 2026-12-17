@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Dices } from 'lucide-react'
 import { SANTAS } from '@/lib/peresNoel'
+import { findEgg } from '@/lib/eggs'
 
 /**
  * « Qui est ton père Noël ? » : les six visages défilent comme une machine à sous, puis
@@ -13,6 +14,7 @@ export function SantaSlot() {
   useEffect(() => () => window.clearTimeout(timer.current), [])
 
   const go = () => {
+    findEgg('machine')
     setSpin('running')
     let n = 0
     // ralentit peu à peu, comme une vraie machine à sous
