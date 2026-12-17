@@ -1,10 +1,11 @@
 import { useEffect, useRef } from 'react'
 import { DEVILS, useHellMode } from '@/lib/hellMode'
+import { cn } from '@/lib/utils'
 
 // Logos qui tombent doucement sur la nuit. Le code des rennes déclenche une tempête
 // (événement `santa:blizzard`). Figés si l'utilisateur réduit les animations.
 // En mode enfer, ce sont les pères Noël diaboliques de l'équipe qui montent avec les braises.
-export function Snow() {
+export function Snow({ className }: { className?: string } = {}) {
   const ref = useRef<HTMLCanvasElement>(null)
   const hell = useHellMode()
 
@@ -152,5 +153,11 @@ export function Snow() {
     }
   }, [hell])
 
-  return <canvas ref={ref} aria-hidden="true" className="pointer-events-none fixed inset-0 z-0" />
+  return (
+    <canvas
+      ref={ref}
+      aria-hidden="true"
+      className={cn('pointer-events-none fixed inset-0 z-0', className)}
+    />
+  )
 }
