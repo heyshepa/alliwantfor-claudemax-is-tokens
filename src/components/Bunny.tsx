@@ -15,6 +15,7 @@ import { useToast } from '@/components/Toaster'
 import { Armory } from '@/components/Armory'
 import { switchHellMode } from '@/lib/hellMode'
 import { isHunting, setHunt } from '@/lib/hunt'
+import { play, preloadWeapon, shotSound } from '@/lib/sounds'
 import { SAINTE_GRENADE, SECRETS, WEAPONS, squash, type Weapon } from '@/lib/weapons'
 
 import cadre from '../../public/lapin/cadre.json'
@@ -155,6 +156,7 @@ export function Bunny() {
 
   useEffect(() => {
     weaponRef.current = weapon
+    preloadWeapon(weapon)
   }, [weapon])
 
   const refreshScore = useCallback(
@@ -484,6 +486,7 @@ export function Bunny() {
 
   const explode = (x: number, y: number, w: Weapon) => {
     const R = w.blast
+    if (w.special !== 'bfg') play(R >= 150 ? 'explosion' : 'explosion-petite', R >= 150 ? 1 : 0.8)
     const tint =
       w.special === 'bfg' || w.special === 'raygun' ? 'green' : w.special === 'holy' ? 'gold' : ''
     const light = tint === 'green' ? '150,255,140' : tint === 'gold' ? '255,240,185' : '255,226,170'
@@ -640,6 +643,8 @@ export function Bunny() {
     const gx = W / 2
     const gy = H + 10
     panicUntil.current = performance.now() + PANIC_MS
+    const snd = shotSound(w)
+    if (snd) play(snd)
     const color =
       w.effect === 'rainbow' ? `hsl(${(performance.now() / 4) % 360} 100% 65%)` : w.color
     if (w.special === 'portal') {
