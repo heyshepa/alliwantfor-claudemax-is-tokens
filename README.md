@@ -14,7 +14,7 @@ Ouvrir http://localhost:5173. Chaque fichier enregistré met la page à jour san
 
 Le premier lancement installe les dépendances (environ 1 minute). `Ctrl+C` pour arrêter.
 
-**Sans Docker** (Windows, macOS, ou `id -u` différent de 1000) : Node 22.12 ou plus, puis
+**Sans Docker** (Windows, macOS, ou `id -u` différent de 1000) : Node 22.13 ou plus, puis
 `npm install` et `npm run dev`.
 
 ## API (secrets du tirage)
