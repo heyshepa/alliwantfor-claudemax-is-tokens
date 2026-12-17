@@ -5,6 +5,8 @@ import { AuthProvider, useAuth } from '@/components/AuthProvider'
 import { Toaster, useToast } from '@/components/Toaster'
 import { Snow } from '@/components/Snow'
 import { EasterEggs } from '@/components/EasterEggs'
+import { LogoWord } from '@/components/LogoWord'
+import { useHellMode } from '@/lib/hellMode'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
 
@@ -19,13 +21,16 @@ export function Layout() {
 }
 
 function Shell() {
+  const hell = useHellMode()
   return (
     <div
       className="relative flex min-h-svh flex-col bg-christmas-night text-christmas-snow"
       style={{
         // Lumière de lune venant d'en haut, puis la nuit
-        backgroundImage:
-          'radial-gradient(120% 55% at 50% -10%, oklch(0.36 0.06 255), transparent 70%), linear-gradient(in oklch 180deg, oklch(0.25 0.05 260), oklch(0.2 0.045 262))',
+        // (mode enfer : la lueur du brasier vient d'en bas)
+        backgroundImage: hell
+          ? 'radial-gradient(130% 60% at 50% 115%, oklch(0.5 0.2 35 / .85), transparent 70%), linear-gradient(in oklch 180deg, oklch(0.12 0.03 20), oklch(0.2 0.07 28))'
+          : 'radial-gradient(120% 55% at 50% -10%, oklch(0.36 0.06 255), transparent 70%), linear-gradient(in oklch 180deg, oklch(0.25 0.05 260), oklch(0.2 0.045 262))',
       }}
     >
       <Snow />
@@ -98,8 +103,8 @@ function Header() {
             className="font-display text-[15px] leading-none font-bold tracking-tight whitespace-nowrap text-white sm:text-xl"
           >
             <span className="hidden min-[400px]:inline">Super </span>Secret{' '}
-            <span className="text-christmas-gold italic">Santa</span>
           </Link>
+          <LogoWord />
         </div>
         {user ? (
           <>

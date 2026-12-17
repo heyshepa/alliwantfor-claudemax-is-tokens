@@ -497,3 +497,29 @@
     }
   }
 }
+
+/*
+ * Mode enfer (« Super Secret Satan », voir src/lib/hellMode.ts) : on remplace la palette de Noël
+ * par celle du brasier. Toutes les classes christmas-*, ink et moon suivent d'elles-mêmes.
+ */
+html[data-mode='enfer'] {
+  --color-christmas-red: oklch(0.56 0.23 29);
+  --color-christmas-green: oklch(0.4 0.1 45);
+  --color-christmas-gold: oklch(0.76 0.18 55);
+  --color-christmas-snow: oklch(0.93 0.025 45);
+  --color-christmas-night: oklch(0.16 0.045 25);
+  --color-ink: oklch(0.2 0.05 25);
+  --color-ink-soft: oklch(0.42 0.06 30);
+  --color-moon: oklch(0.83 0.06 45);
+  --primary: var(--color-christmas-red);
+  --ring: var(--color-christmas-gold);
+  color-scheme: dark;
+}
+html[data-mode='enfer'] ::selection {
+  background: oklch(0.56 0.23 29);
+  color: white;
+}
+/* Décors de la descente par la cheminée : la nuit d'hiver vire au brasier. */
+html[data-mode='enfer'] [data-decor] {
+  filter: sepia(0.85) hue-rotate(-38deg) saturate(3.2) brightness(0.68) contrast(1.15);
+}
