@@ -18,9 +18,7 @@ export function FamiliesPage() {
 
   return (
     <div className="animate-rise">
-      <h1 className="mb-8 font-display text-5xl font-bold tracking-[-0.02em] text-white sm:text-6xl">
-        Mes familles
-      </h1>
+      <h1 className="mb-8 retro-title text-5xl font-black sm:text-6xl">Mes familles</h1>
 
       {data.families.length ? (
         <ul className="mb-14 grid gap-4 sm:grid-cols-2">
@@ -58,7 +56,7 @@ function FamilyTile({ f, big }: { f: FamilySummary; big: boolean }) {
   return (
     <Link
       to={`/familles/${f.id}`}
-      className="group flex h-full flex-col gap-4 card-snow p-6 transition-transform duration-300 ease-(--ease-out-quint) outline-none hover:-translate-y-1 focus-visible:ring-4 focus-visible:ring-christmas-gold/50"
+      className="group flex h-full flex-col gap-4 retro-card p-6 outline-none hover:translate-x-1 hover:translate-y-1 hover:shadow-[3px_3px_0_var(--color-christmas-gold)] focus-visible:outline-4 focus-visible:outline-christmas-gold"
     >
       <div className="flex items-center gap-2 text-[13px] font-semibold">
         <span

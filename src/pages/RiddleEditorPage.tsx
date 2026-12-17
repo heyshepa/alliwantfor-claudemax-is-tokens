@@ -133,9 +133,7 @@ export function RiddleEditorPage() {
       >
         <ArrowLeft className="size-4" strokeWidth={2.4} /> {fam.family.name}
       </Link>
-      <h1 className="font-display text-5xl leading-none font-bold tracking-[-0.02em] text-white sm:text-6xl">
-        Mon énigme
-      </h1>
+      <h1 className="retro-title text-5xl leading-none font-black sm:text-6xl">Mon énigme</h1>
       <p className="mt-4 mb-8 max-w-2xl text-lg text-moon">
         Ton futur destinataire devra la résoudre pour que tu découvres son nom. Ni trop facile, ni
         impossible : choisis une forme.
@@ -157,10 +155,8 @@ export function RiddleEditorPage() {
               aria-checked={active}
               onClick={() => setType(t.key)}
               className={cn(
-                'flex flex-col items-start gap-2 rounded-2xl p-4 text-left transition-[transform,background-color,box-shadow] duration-300 ease-(--ease-out-quint) outline-none focus-visible:ring-4 focus-visible:ring-christmas-gold/50',
-                active
-                  ? '-translate-y-0.5 card-snow'
-                  : 'bg-white/6 text-christmas-snow hover:bg-white/10',
+                'flex flex-col items-start gap-2 rounded-none border-2 border-christmas-gold p-4 text-left outline-none hover:bg-white/10 focus-visible:outline-4 focus-visible:outline-christmas-gold',
+                active ? 'retro-card' : 'bg-white/6 text-christmas-snow hover:bg-white/10',
               )}
             >
               <Icon

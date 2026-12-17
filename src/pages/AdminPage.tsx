@@ -38,9 +38,7 @@ export function AdminPage() {
 
   return (
     <div className="animate-rise space-y-6">
-      <h1 className="font-display text-5xl font-bold tracking-[-0.02em] text-white sm:text-6xl">
-        L’Atelier du Grand Lutin
-      </h1>
+      <h1 className="retro-title text-5xl font-black sm:text-6xl">L’Atelier du Grand Lutin</h1>
 
       <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {stats.map(([k, v]) => (

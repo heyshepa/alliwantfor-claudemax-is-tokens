@@ -1,4 +1,4 @@
-// Petites briques visuelles partagées par toutes les pages (charte « Veillée sous la neige »).
+// Petites briques visuelles partagées par les pages intérieures.
 import { useEffect, useState, type ComponentProps, type ReactNode } from 'react'
 import {
   Flame,
@@ -14,7 +14,7 @@ import { cn } from '@/lib/utils'
 import type { RiddleType } from '@/lib/api'
 
 export function Card({ className, ...p }: ComponentProps<'section'>) {
-  return <section className={cn('card-snow p-6 sm:p-8', className)} {...p} />
+  return <section className={cn('retro-card p-6 sm:p-8', className)} {...p} />
 }
 
 export function PageTitle({
@@ -30,9 +30,7 @@ export function PageTitle({
     <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
       <div>
         {kicker && <p className="mb-2 text-sm font-medium text-moon">{kicker}</p>}
-        <h1 className="font-display text-4xl leading-[1.02] font-bold tracking-[-0.02em] text-christmas-snow sm:text-6xl">
-          {children}
-        </h1>
+        <h1 className="retro-title text-4xl leading-[1.02] font-black sm:text-6xl">{children}</h1>
       </div>
       {aside}
     </header>
@@ -78,14 +76,15 @@ export function Btn({
     <button
       disabled={disabled || loading}
       className={cn(
-        'inline-flex items-center justify-center gap-2 rounded-xl font-semibold whitespace-nowrap transition-[transform,filter,box-shadow,background-color] duration-200 ease-(--ease-out-quint) outline-none select-none focus-visible:ring-4 focus-visible:ring-christmas-gold/50 active:translate-y-px disabled:pointer-events-none disabled:opacity-45',
+        'inline-flex items-center justify-center gap-2 rounded-none border-2 border-christmas-night font-mono font-bold whitespace-nowrap uppercase shadow-[4px_4px_0_var(--color-christmas-gold)] outline-none select-none hover:brightness-110 focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-christmas-gold active:translate-x-1 active:translate-y-1 active:shadow-none disabled:pointer-events-none disabled:opacity-45',
         size === 'lg' && 'h-12 px-6 text-base',
         size === 'md' && 'h-10 px-4 text-sm',
-        size === 'sm' && 'h-8 rounded-lg px-3 text-[13px]',
-        tone === 'red' && 'glow-red hover:brightness-110',
-        tone === 'gold' && 'glow-gold hover:brightness-105',
-        tone === 'ghost' && 'border border-ink/15 bg-white/60 text-ink hover:bg-white',
-        tone === 'quiet' && 'text-ink-soft hover:bg-ink/6 hover:text-ink',
+        size === 'sm' && 'h-8 px-3 text-[13px]',
+        tone === 'red' && 'glow-red',
+        tone === 'gold' && 'glow-gold',
+        tone === 'ghost' && 'bg-white text-ink hover:bg-christmas-snow',
+        tone === 'quiet' &&
+          'border-christmas-gold bg-transparent text-ink-soft hover:bg-christmas-gold/15 hover:text-ink',
         className,
       )}
       {...p}
@@ -118,7 +117,7 @@ export function ConfirmBtn({
       {...p}
       type="button"
       loading={busy}
-      className={cn(p.className, armed && 'animate-pop ring-4 ring-christmas-red/30')}
+      className={cn(p.className, armed && 'outline-4 outline-christmas-red')}
       onClick={async () => {
         if (!armed) return setArmed(true)
         setArmed(false)
@@ -135,7 +134,7 @@ export function ConfirmBtn({
   )
 }
 
-/** Case à cocher habillée en pastille (envies, refus). */
+/** Case à cocher habillée en bouton carré (envies, refus). */
 export function Chip({
   checked,
   onChange,
@@ -150,12 +149,12 @@ export function Chip({
   return (
     <label
       className={cn(
-        'inline-flex cursor-pointer items-center gap-2 rounded-full border px-3.5 py-2 text-sm font-medium transition-[background-color,border-color,color,box-shadow] duration-200 ease-(--ease-out-quint) has-focus-visible:ring-4 has-focus-visible:ring-christmas-gold/40',
+        'inline-flex cursor-pointer items-center gap-2 rounded-none border-2 px-3.5 py-2 font-mono text-sm font-bold uppercase shadow-[3px_3px_0_var(--color-christmas-night)] has-focus-visible:outline-4 has-focus-visible:outline-christmas-gold',
         checked
           ? tone === 'green'
-            ? 'border-christmas-green bg-christmas-green text-white shadow-[inset_0_1px_0_oklch(1_0_0/0.2),0_6px_16px_-8px_var(--color-christmas-green)]'
-            : 'border-christmas-red bg-christmas-red text-white shadow-[inset_0_1px_0_oklch(1_0_0/0.2),0_6px_16px_-8px_var(--color-christmas-red)]'
-          : 'border-ink/12 bg-white/60 text-ink hover:border-ink/30',
+            ? 'border-christmas-night bg-christmas-green text-white'
+            : 'border-christmas-night bg-christmas-red text-white'
+          : 'border-ink bg-white text-ink hover:bg-christmas-gold/20',
       )}
     >
       <input
@@ -183,12 +182,12 @@ export function Avatar({
   return (
     <span
       className={cn(
-        'grid size-10 shrink-0 place-items-center rounded-full font-display text-base font-bold text-white',
+        'grid size-10 shrink-0 place-items-center rounded-none border-2 border-christmas-night font-mono text-base font-bold text-white',
         className,
       )}
       style={{
-        background: `linear-gradient(in oklch 180deg, oklch(0.62 0.13 ${hue}), oklch(0.5 0.13 ${hue}))`,
-        boxShadow: `inset 0 1px 0 oklch(1 0 0 / .3), 0 6px 14px -6px oklch(0.45 0.13 ${hue})`,
+        background: `oklch(0.54 0.13 ${hue})`,
+        boxShadow: '3px 3px 0 var(--color-christmas-gold)',
       }}
       aria-hidden="true"
     >
@@ -206,7 +205,7 @@ export const RIDDLE_ICONS: Record<RiddleType, LucideIcon> = {
   coffre_a_jouets: LockKeyhole,
 }
 
-/** Tuile d'icône bombée (icône pleine posée sur un dégradé tonal). */
+/** Tuile d'icône à bordure épaisse. */
 export function IconTile({
   icon: Icon,
   tone = 'red',
@@ -220,13 +219,13 @@ export function IconTile({
     red: 'glow-red',
     gold: 'glow-gold',
     green:
-      'text-white bg-[linear-gradient(in_oklch_180deg,oklch(0.52_0.11_155),oklch(0.42_0.11_155))] shadow-[inset_0_1px_0_oklch(1_0_0/0.25),0_8px_18px_-8px_var(--color-christmas-green)]',
+      'border-2 border-christmas-night bg-christmas-green text-white shadow-[3px_3px_0_var(--color-christmas-gold)]',
     night:
-      'text-christmas-gold bg-[linear-gradient(in_oklch_180deg,oklch(0.33_0.05_260),oklch(0.25_0.05_260))] shadow-[inset_0_1px_0_oklch(1_0_0/0.1)]',
+      'border-2 border-christmas-gold bg-christmas-night text-christmas-gold shadow-[3px_3px_0_var(--color-christmas-red)]',
   }[tone]
   return (
     <span
-      className={cn('grid size-11 shrink-0 place-items-center rounded-2xl', bg, className)}
+      className={cn('grid size-11 shrink-0 place-items-center rounded-none', bg, className)}
       aria-hidden="true"
     >
       <Icon className="size-5" strokeWidth={2.4} />
@@ -257,7 +256,7 @@ export function ErrorText({ children }: { children?: ReactNode }) {
   return (
     <p
       role="alert"
-      className="animate-shake rounded-xl bg-christmas-red/8 px-3.5 py-2.5 text-sm font-medium text-christmas-red"
+      className="animate-shake rounded-none border-2 border-christmas-red bg-christmas-red/8 px-3.5 py-2.5 font-mono text-sm font-bold text-christmas-red"
     >
       {children}
     </p>

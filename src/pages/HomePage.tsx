@@ -112,7 +112,7 @@ export function HomePage() {
         </div>
         <Link
           to="/inscription"
-          className="inline-flex h-12 items-center justify-center rounded-xl glow-red px-6 font-semibold"
+          className="inline-flex h-12 items-center justify-center glow-red rounded-none px-6 font-mono font-bold uppercase"
         >
           Commencer
         </Link>
