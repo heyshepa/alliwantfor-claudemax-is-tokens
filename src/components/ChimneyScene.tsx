@@ -150,7 +150,7 @@ export function ChimneyScene() {
   const reduced = usePrefersReducedMotion()
   const hell = useHellMode()
   const fallingCharacter = hell ? FOUETTARD : `${IMG}/santa-saut.webp`
-  const landedCharacter = hell ? FOUETTARD : `${IMG}/santa-brule.webp`
+  const landedCharacter = hell ? `${IMG}/fouettard-brule.webp` : `${IMG}/santa-brule.webp`
 
   useEffect(() => {
     if (reduced || !ref.current || !window.ScrollCraft) return
@@ -168,7 +168,7 @@ export function ChimneyScene() {
             src={landedCharacter}
             alt={
               hell
-                ? 'Le père Fouettard sort de la cheminée'
+                ? 'Le père Fouettard, les fesses en feu, bondit hors de la cheminée'
                 : 'Le père Noël, les fesses brûlées, bondit hors de la cheminée'
             }
             className="absolute bottom-[22%] left-[50%] w-[13%]"
@@ -348,7 +348,7 @@ export function ChimneyScene() {
               src={landedCharacter}
               alt={
                 hell
-                  ? 'Le père Fouettard bondit hors de la cheminée'
+                  ? 'Le père Fouettard, les fesses en feu, bondit hors de la cheminée'
                   : 'Le père Noël s’est brûlé les fesses en atterrissant dans le feu'
               }
               className="relative w-full drop-shadow-[0_18px_20px_oklch(0.1_0.04_40/.6)]"
