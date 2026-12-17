@@ -10,6 +10,7 @@ import { LogoWord } from '@/components/LogoWord'
 import { HellText } from '@/components/HellText'
 import { HellTransition } from '@/components/HellTransition'
 import { useHellMode } from '@/lib/hellMode'
+import { useHunt } from '@/lib/hunt'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
 
@@ -29,6 +30,8 @@ function Shell() {
   // le casino des Enfers occupe toute la largeur de l'écran
   const fullBleed = pathname === '/casino'
   const hell = useHellMode()
+  // Chasse infernale : le site disparaît, il ne reste que les lapins et l'armurerie
+  const hunt = useHunt()
   return (
     <div
       className="relative flex min-h-svh flex-col bg-christmas-night text-christmas-snow"
@@ -45,8 +48,9 @@ function Shell() {
       <HellDealer />
       <HellText />
       <HellTransition />
-      <Header />
+      {!hunt && <Header />}
       <main
+        hidden={hunt}
         className={cn(
           'relative z-10 mx-auto w-full flex-1',
           fullBleed
@@ -58,7 +62,10 @@ function Shell() {
       >
         <Outlet />
       </main>
-      <footer className="relative z-10 border-t border-white/8 px-3 py-2 text-center font-mono text-xs text-moon/70">
+      <footer
+        hidden={hunt}
+        className="relative z-10 border-t border-white/8 px-3 py-2 text-center font-mono text-xs text-moon/70"
+      >
         Escape Santa Corp™
       </footer>
     </div>
