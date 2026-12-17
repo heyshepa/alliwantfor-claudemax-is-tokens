@@ -1,8 +1,10 @@
 // Petits dessins des armes spéciales de l'armurerie, faits à la main en SVG (pas de modèle
 // téléchargé) : la Sainte Grenade et les armes cachées inspirées de jeux vidéo.
+import { useId } from 'react'
 import type { Special } from '@/lib/weapons'
 
 export function WeaponGlyph({ kind, className }: { kind: Special; className?: string }) {
+  const clip = useId()
   return (
     <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
       {kind === 'holy' && (
@@ -67,6 +69,22 @@ export function WeaponGlyph({ kind, className }: { kind: Special; className?: st
           />
           <path d="M12 6v5" stroke="rgb(60,30,10)" strokeWidth="2.2" strokeLinecap="round" />
           <circle cx="12" cy="13.6" r="1.3" fill="rgb(60,30,10)" />
+        </>
+      )}
+      {kind === 'pierre' && (
+        <>
+          <clipPath id={clip}>
+            <circle cx="12" cy="12" r="10" />
+          </clipPath>
+          <image
+            href="/lapin/pierre.webp"
+            x="2"
+            y="2"
+            width="20"
+            height="20"
+            clipPath={`url(#${clip})`}
+          />
+          <circle cx="12" cy="12" r="10" fill="none" stroke="rgb(230,120,70)" strokeWidth="1.6" />
         </>
       )}
       {kind === 'sheep' && (

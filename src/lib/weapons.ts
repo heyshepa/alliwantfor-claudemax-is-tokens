@@ -34,7 +34,8 @@ export type Base = {
 }
 
 /** comportement à part des armes spéciales */
-export type Special = 'holy' | 'bfg' | 'gravity' | 'portal' | 'raygun' | 'sheep' | 'respect'
+export type Special =
+  'holy' | 'bfg' | 'gravity' | 'portal' | 'raygun' | 'sheep' | 'respect' | 'pierre'
 
 export type Effect = 'freeze' | 'burn' | 'poison' | 'chain' | 'confetti' | 'rainbow' | null
 
@@ -399,6 +400,24 @@ export const SECRETS: Secret[] = [
         },
         'respect',
         'rgb(255,200,60)',
+      ),
+      // Lance-Pierre : on lance Pierre lui-même, qui tourne sur lui-même en vol
+      special(
+        {
+          id: 'lance-pierre',
+          name: 'Lance-Pierre',
+          g: 'm',
+          kind: 'explode',
+          dmg: 210,
+          rate: 1300,
+          radius: 22,
+          blast: 180,
+          delay: 950,
+          arc: true,
+          knock: 2100,
+        },
+        'pierre',
+        'rgb(230,120,70)',
       ),
     ],
   },

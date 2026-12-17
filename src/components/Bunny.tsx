@@ -124,6 +124,16 @@ type Ctx = {
 }
 
 /** Le gestionnaire : arrivées, armes, tirs, sang et morceaux communs à tous les lapins. */
+/** Visage du Lance-Pierre, chargé à la première utilisation. */
+let pierre: HTMLImageElement | null = null
+function pierreImg() {
+  if (!pierre) {
+    pierre = new Image()
+    pierre.src = '/lapin/pierre.webp'
+  }
+  return pierre
+}
+
 export function Bunny() {
   const toast = useToast()
   const [ids, setIds] = useState<number[]>([])
@@ -1028,6 +1038,23 @@ export function Bunny() {
           f.arc(x, y, rr * 2, 0, Math.PI * 2)
           f.fill()
           f.globalCompositeOperation = 'source-over'
+        } else if (sw.special === 'pierre') {
+          // la tête de Pierre, ronde, qui tourne en vol
+          const img = pierreImg()
+          const rr = 22
+          f.save()
+          f.translate(x, y)
+          f.rotate((now - sh.t0) / 90)
+          f.beginPath()
+          f.arc(0, 0, rr, 0, Math.PI * 2)
+          f.clip()
+          if (img.complete) f.drawImage(img, -rr, -rr, rr * 2, rr * 2)
+          f.restore()
+          f.strokeStyle = 'rgb(230,120,70)'
+          f.lineWidth = 2.5
+          f.beginPath()
+          f.arc(x, y, 22, 0, Math.PI * 2)
+          f.stroke()
         } else if (sw.special === 'sheep') {
           f.fillStyle = 'rgb(245,245,240)'
           for (const [dx, dy, rr] of [
