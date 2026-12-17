@@ -15,6 +15,12 @@ export function LogoWord() {
   const hell = useHellMode()
   const toast = useToast()
   const [order, setOrder] = useState(() => (hell ? SATAN : SANTA))
+  // Mode changé ailleurs (chasse aux lapins) : les lettres suivent
+  const [seen, setSeen] = useState(hell)
+  if (seen !== hell) {
+    setSeen(hell)
+    setOrder(hell ? SATAN : SANTA)
+  }
   const [drag, setDrag] = useState<{ id: number; dx: number } | null>(null)
   const start = useRef({ x: 0, mids: [] as number[], from: 0 })
   const refs = useRef<(HTMLSpanElement | null)[]>([])

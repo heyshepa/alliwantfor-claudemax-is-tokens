@@ -11,10 +11,11 @@
 // (au plus MAX à l'écran). Taper « lapin » en fait venir un tout de suite. Tout est en 2D.
 // Images : bandes de 6 poses (public/lapin/*.webp), faites dans ChatGPT.
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { Undo2 } from 'lucide-react'
 import { useToast } from '@/components/Toaster'
 import { Armory } from '@/components/Armory'
 import { switchHellMode } from '@/lib/hellMode'
-import { isHunting, setHunt } from '@/lib/hunt'
+import { isHunting, setHunt, useHunt } from '@/lib/hunt'
 import { play, preloadWeapon, shotSound } from '@/lib/sounds'
 import { SAINTE_GRENADE, SECRETS, WEAPONS, squash, type Weapon } from '@/lib/weapons'
 
@@ -126,6 +127,7 @@ type Ctx = {
 export function Bunny() {
   const toast = useToast()
   const [ids, setIds] = useState<number[]>([])
+  const hunt = useHunt()
   const [weapon, setWeapon] = useState<Weapon | null>(null)
   // au calme, l'armurerie reste repliée en petit bouton ; la chasse l'ouvre
   const [armoryOpen, setArmoryOpen] = useState(isHunting)
@@ -698,7 +700,7 @@ export function Bunny() {
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
     let last = 0
     const tick = () => {
-      if (off.current) return
+      if (off.current || wipe.current.on) return // pas de lapin pendant qu'on essuie la vitre
       const hunting = isHunting()
       if (!hunting && reduce) return // pas de surprise pour qui a réduit les animations
       const now = Date.now()
@@ -742,12 +744,21 @@ export function Bunny() {
     }
   }
   /** Code STOPPAQUES : plus aucun lapin, plus d'arrivées, page nettoyée. */
-  const stopAll = () => {
-    // fin de la chasse : le site revient (il redevient « Noël » une fois la vitre propre)
+  /**
+   * Fin de la chasse : le site revient (il redevient « Noël » une fois la vitre propre).
+   * calm = bouton « Revenir sur le site » : un seul lapin reviendra se promener ensuite ;
+   * sinon (code STOPPAQUES) plus aucun lapin.
+   */
+  const stopAll = (calm = false) => {
     backToNoel.current = isHunting()
     setHunt(false)
-    off.current = true
-    localStorage.setItem(OFF_KEY, '1')
+    off.current = !calm
+    if (calm) setArmoryOpen(false) // au calme, l'armurerie redevient un petit bouton
+    if (calm) localStorage.removeItem(OFF_KEY)
+    else localStorage.setItem(OFF_KEY, '1')
+    afterClean.current = calm
+      ? 'Vitre propre. Le site est revenu, et un lapin de Pâques aussi : ne le tue pas.'
+      : 'Vitre propre. Plus aucun lapin de Pâques. Tape « lapin » pour les faire revenir.'
     live.current.clear()
     handles.current.clear()
     count.current = 0
@@ -760,7 +771,11 @@ export function Bunny() {
     refreshScore()
     const d = dirt()
     if (d < 0.002) {
-      toast('Code accepté : plus aucun lapin de Pâques. Tape « lapin » pour les faire revenir.')
+      toast(
+        calm
+          ? 'Retour sur le site. Un seul lapin de Pâques reviendra : ne le tue pas.'
+          : 'Code accepté : plus aucun lapin de Pâques. Tape « lapin » pour les faire revenir.',
+      )
       leaveHell()
       return
     }
@@ -768,8 +783,13 @@ export function Bunny() {
     wipe.current = { on: true, start: d, last: null }
     setCleanPct(0)
     setCleaning(true)
-    toast('Code accepté : plus de lapins. Reste le sang : passe la raclette sur l’écran.')
+    toast(
+      calm
+        ? 'Plus de lapins. Avant de retrouver le site, passe la raclette sur le sang.'
+        : 'Code accepté : plus de lapins. Reste le sang : passe la raclette sur l’écran.',
+    )
   }
+  const afterClean = useRef('')
 
   /** Part de l'écran encore tachée (0..1), mesurée sur une vignette du canvas des taches. */
   const dirt = () => {
@@ -836,8 +856,7 @@ export function Bunny() {
     const cv = canvas.current
     cv?.getContext('2d')?.clearRect(0, 0, cv.width, cv.height)
     setCleaning(false)
-    if (announce)
-      toast('Vitre propre. Plus aucun lapin de Pâques. Tape « lapin » pour les faire revenir.')
+    if (announce) toast(afterClean.current)
   }
   const endCleanRef = useRef(endClean)
   endCleanRef.current = endClean
@@ -1452,6 +1471,16 @@ export function Bunny() {
           onPointerCancel={onUp}
           onPointerLeave={() => (pointer.current.x = -100)}
         />
+      )}
+      {hunt && !cleaning && (
+        <button
+          type="button"
+          onClick={() => stopRef.current(true)}
+          className="fixed top-3 left-3 z-[70] flex animate-rise items-center gap-2 border-2 border-christmas-gold bg-christmas-night px-3.5 py-2.5 text-sm font-semibold text-christmas-snow shadow-[4px_4px_0_var(--color-christmas-red)] transition-transform duration-150 ease-out hover:-translate-y-0.5 hover:text-christmas-gold active:translate-y-0"
+        >
+          <Undo2 className="size-4" aria-hidden="true" />
+          Revenir sur le site
+        </button>
       )}
       {showArmory && (
         <Armory
