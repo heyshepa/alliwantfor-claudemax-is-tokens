@@ -1,3 +1,7 @@
+/* Moteur scroll-craft (Nate Herk, MIT, voir src/vendor/scrollcraft/LICENSE), rangé dans la
+   couche la plus faible : ses styles de base ne passent jamais devant ceux de l'appli. */
+@layer scrollcraft, theme, base, components, utilities;
+@import './vendor/scrollcraft/scrollcraft.css' layer(scrollcraft);
 @import 'tailwindcss';
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
@@ -165,6 +169,8 @@
   --animate-seal-left: seal-left 0.9s var(--ease-in-quint) forwards;
   --animate-seal-right: seal-right 0.9s var(--ease-in-quint) forwards;
   --animate-spark: spark 0.9s var(--ease-out-quint) both;
+  --animate-flicker: flicker 1.6s var(--ease-in-out-cubic) infinite alternate;
+  --animate-puff: puff 1.4s var(--ease-out-quint) infinite;
   --animate-seal-shine: seal-shine 0.9s var(--ease-out-quint);
 
   @keyframes rise {
@@ -261,6 +267,31 @@
     to {
       transform: translateX(300%) skewX(-12deg);
       opacity: 1;
+    }
+  }
+  /* descente par la cheminée : feu qui vit, fumée qui monte */
+  @keyframes flicker {
+    0% {
+      opacity: 0.55;
+      transform: scale(1, 0.96);
+    }
+    40% {
+      opacity: 0.85;
+      transform: scale(1.02, 1.04);
+    }
+    100% {
+      opacity: 0.65;
+      transform: scale(0.98, 1);
+    }
+  }
+  @keyframes puff {
+    from {
+      opacity: 0.85;
+      transform: translate(0, 0) scale(0.5);
+    }
+    to {
+      opacity: 0;
+      transform: translate(-40%, -160%) scale(1.6);
     }
   }
   @keyframes toast-in {
