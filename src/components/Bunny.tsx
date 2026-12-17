@@ -11,12 +11,12 @@
 // (au plus MAX à l'écran). Taper « lapin » en fait venir un tout de suite. Tout est en 2D.
 // Images : bandes de 6 poses (public/lapin/*.webp), faites dans ChatGPT.
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Undo2 } from 'lucide-react'
+import { Bone, Undo2 } from 'lucide-react'
 import { useToast } from '@/components/Toaster'
 import { Armory } from '@/components/Armory'
 import { switchHellMode } from '@/lib/hellMode'
 import { isHunting, setHunt, useHunt } from '@/lib/hunt'
-import { play, preloadWeapon, shotSound } from '@/lib/sounds'
+import { play, preloadWeapon, shotSound, useMuted } from '@/lib/sounds'
 import { SECRETS, WEAPONS, squash, type Weapon } from '@/lib/weapons'
 
 import cadre from '../../public/lapin/cadre.json'
@@ -156,6 +156,11 @@ export function Bunny() {
   const off = useRef(localStorage.getItem(OFF_KEY) === '1')
   // raclette après STOPPAQUES : on essuie le sang de l'écran
   const [cleaning, setCleaning] = useState(false)
+  // l'os lancé au chien : il arrive et lèche l'écran (le sang part pendant qu'il lèche)
+  const [bone, setBone] = useState(false)
+  const [dog, setDog] = useState(false)
+  const dogOn = useRef(false)
+  const muted = useMuted()
   const [cleanPct, setCleanPct] = useState(0)
   const wipe = useRef({ on: false, start: 0, last: null as null | { x: number; y: number } })
   const [score, setScore] = useState({ alive: 0, kills: 0 })
@@ -889,8 +894,26 @@ export function Bunny() {
     backToNoel.current = false
     switchHellMode(false)
   }
+  const throwBone = () => {
+    if (dogOn.current) return
+    dogOn.current = true
+    setBone(true)
+    window.setTimeout(() => {
+      setBone(false)
+      setDog(true)
+    }, 850)
+  }
+  const dogDone = () => {
+    dogOn.current = false
+    setDog(false)
+    endCleanRef.current(false)
+    toast('Le chien a tout léché. ' + afterClean.current)
+  }
   const endClean = (announce: boolean) => {
     wipe.current.on = false
+    dogOn.current = false
+    setBone(false)
+    setDog(false)
     leaveHell()
     const cv = canvas.current
     cv?.getContext('2d')?.clearRect(0, 0, cv.width, cv.height)
@@ -906,11 +929,39 @@ export function Bunny() {
     const id = setInterval(() => {
       const left = dirt() / Math.max(0.0001, wipe.current.start)
       setCleanPct(Math.min(100, Math.round((1 - left) * 100)))
-      if (left < 0.1) endCleanRef.current(true)
+      if (left < 0.1 && !dogOn.current) endCleanRef.current(true)
     }, 350)
     return () => clearInterval(id)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- dirt ne lit que des refs
   }, [cleaning])
+  // le chien lèche : le sang s'efface peu à peu pendant toute sa scène
+  useEffect(() => {
+    if (!dog) return
+    const id = setInterval(() => {
+      const cv = canvas.current
+      const c = cv?.getContext('2d')
+      if (!cv || !c) return
+      c.save()
+      c.globalCompositeOperation = 'destination-out'
+      c.fillStyle = 'rgba(0,0,0,0.04)'
+      c.fillRect(0, 0, cv.width, cv.height)
+      // un grand coup de langue au hasard
+      c.fillStyle = 'rgba(0,0,0,0.5)'
+      c.beginPath()
+      c.ellipse(
+        rand(0.2, 0.8) * cv.width,
+        rand(0.2, 0.8) * cv.height,
+        cv.width * 0.12,
+        cv.height * 0.2,
+        rand(-0.5, 0.5),
+        0,
+        Math.PI * 2,
+      )
+      c.fill()
+      c.restore()
+    }, 110)
+    return () => clearInterval(id)
+  }, [dog])
   const stopRef = useRef(stopAll)
   stopRef.current = stopAll
   const unlockRef = useRef(unlockFrom)
@@ -1499,7 +1550,7 @@ export function Bunny() {
           >
             <p className="font-display text-base font-bold">Nettoyage de la vitre</p>
             <p className="mt-0.5 text-sm text-christmas-snow/75">
-              Maintiens le clic et passe la raclette sur le sang.
+              Maintiens le clic et passe la raclette sur le sang, ou lance un os au chien.
             </p>
             <div className="mt-2.5 h-2 overflow-hidden bg-white/10">
               <div
@@ -1507,8 +1558,17 @@ export function Bunny() {
                 style={{ width: `${cleanPct}%` }}
               />
             </div>
-            <div className="mt-2 flex items-center justify-between text-xs">
+            <div className="mt-2 flex items-center justify-between gap-2 text-xs">
               <span className="tabular-nums">{cleanPct} % propre</span>
+              <button
+                type="button"
+                onClick={throwBone}
+                disabled={bone || dog}
+                className="ml-auto inline-flex items-center gap-1.5 border-2 border-christmas-night bg-christmas-gold px-2.5 py-1 font-bold text-christmas-night shadow-[2px_2px_0_var(--color-christmas-red)] transition-transform duration-150 ease-out hover:-translate-y-px active:translate-y-px disabled:opacity-60"
+              >
+                <Bone className="size-3.5" aria-hidden="true" />
+                Lancer un os
+              </button>
               <button
                 type="button"
                 onClick={() => endClean(true)}
@@ -1519,6 +1579,44 @@ export function Bunny() {
             </div>
           </div>
         </>
+      )}
+      {bone && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 z-[71] grid place-items-center"
+        >
+          <svg viewBox="0 0 64 28" className="w-28 animate-bone drop-shadow-lg">
+            <path
+              d="M14 9 H50 A7 7 0 1 1 55 19 A7 7 0 1 1 50 19 H14 A7 7 0 1 1 9 19 A7 7 0 1 1 14 9 Z"
+              fill="oklch(0.96 0.02 85)"
+              stroke="oklch(0.55 0.05 70)"
+              strokeWidth="2"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </div>
+      )}
+      {dog && (
+        <div className="fixed inset-0 z-[72] animate-dog-in">
+          {/* chiot détouré (WebM à fond transparent) : il apparaît seul, par-dessus le site */}
+          <video
+            src="/chien/chien.webm"
+            autoPlay
+            playsInline
+            muted={muted}
+            onEnded={dogDone}
+            onError={dogDone}
+            className="absolute bottom-0 left-1/2 h-[92vh] max-w-none -translate-x-1/2 object-contain object-bottom drop-shadow-[0_10px_30px_rgb(0_0_0/0.35)]"
+            aria-label="Un chiot arrive et lèche l’écran pour enlever le sang"
+          />
+          <button
+            type="button"
+            onClick={dogDone}
+            className="absolute right-4 bottom-4 border-2 border-christmas-night bg-christmas-snow px-3 py-1.5 text-sm font-bold text-christmas-night shadow-[3px_3px_0_var(--color-christmas-gold)] hover:-translate-y-px"
+          >
+            Passer
+          </button>
+        </div>
       )}
       {weapon && (
         <div
