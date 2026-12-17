@@ -36,12 +36,12 @@ const GAP: Partial<Record<Sound, number>> = {
   explosion: 120,
   'explosion-petite': 90,
   'lance-pierre': 3600, // la phrase entière, sans se couper
-  respect: 15_400, // le Lance-Respect : tout le passage, sans se superposer
 }
 
 const bank = new Map<Sound, HTMLAudioElement>()
 const last = new Map<Sound, number>()
 const playing = new Set<HTMLAudioElement>()
+let activeRespect: HTMLAudioElement | null = null
 const listeners = new Set<() => void>()
 let muted = typeof localStorage !== 'undefined' && localStorage.getItem(MUTE_KEY) === '1'
 
@@ -70,12 +70,22 @@ export function play(s: Sound, volume = 1) {
   if (muted || typeof Audio === 'undefined') return
   const now = performance.now()
   if (now - (last.get(s) ?? -1e9) < (GAP[s] ?? 40)) return
+  if (s === 'respect' && activeRespect) {
+    // Un nouveau tir relance la réplique sans attendre l'ancien MP3 ni mélanger les voix.
+    activeRespect.pause()
+    playing.delete(activeRespect)
+    activeRespect = null
+  }
   if (playing.size >= MAX_VOICES) return
   last.set(s, now)
   const a = source(s).cloneNode() as HTMLAudioElement
   a.volume = LOUD[s] ? 1 : Math.min(1, VOLUME * volume)
   playing.add(a)
-  const done = () => playing.delete(a)
+  if (s === 'respect') activeRespect = a
+  const done = () => {
+    playing.delete(a)
+    if (activeRespect === a) activeRespect = null
+  }
   a.addEventListener('ended', done, { once: true })
   a.play().catch(done) // le navigateur peut refuser avant le premier clic : on ignore
 }
@@ -120,6 +130,7 @@ export function setMuted(on: boolean) {
   localStorage.setItem(MUTE_KEY, on ? '1' : '0')
   if (on) for (const a of playing) a.pause()
   playing.clear()
+  if (on) activeRespect = null
   listeners.forEach((l) => l())
 }
 
