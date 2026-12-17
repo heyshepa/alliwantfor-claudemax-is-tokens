@@ -358,6 +358,19 @@
   }
 }
 
+/* Générique de fin de la page /credits : le texte monte du bas de la fenêtre jusqu'en haut, en boucle. */
+@utility credits-roll {
+  animation: credits-roll 48s linear infinite;
+}
+@keyframes credits-roll {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(calc(-100% - 22vh));
+  }
+}
+
 /* Carte « papier de neige » : dégradé tonal quasi invisible, liseré éclairé, ombre bleu nuit. */
 @utility card-snow {
   color: var(--color-ink);
