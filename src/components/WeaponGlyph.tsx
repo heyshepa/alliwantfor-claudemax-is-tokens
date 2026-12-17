@@ -61,27 +61,30 @@ export function WeaponGlyph({ kind, className }: { kind: Special; className?: st
           <path d="M16 8v9M18.5 7v11M21 8.5v8" stroke="rgb(120,255,80)" strokeWidth="1.6" />
         </>
       )}
-      {(kind === 'pierre' || kind === 'respect') && (
+      {kind === 'respect' && (
+        <>
+          <path
+            d="M4 5h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-9l-4 3.5V17H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"
+            fill="rgb(255,200,60)"
+          />
+          <path d="M12 7.5v5" stroke="rgb(40,30,20)" strokeWidth="2" strokeLinecap="round" />
+          <circle cx="12" cy="14.8" r="1.1" fill="rgb(40,30,20)" />
+        </>
+      )}
+      {kind === 'pierre' && (
         <>
           <clipPath id={clip}>
             <circle cx="12" cy="12" r="10" />
           </clipPath>
           <image
-            href={kind === 'pierre' ? '/lapin/pierre.webp' : '/lapin/bajram.webp'}
+            href="/lapin/pierre.webp"
             x="2"
             y="2"
             width="20"
             height="20"
             clipPath={`url(#${clip})`}
           />
-          <circle
-            cx="12"
-            cy="12"
-            r="10"
-            fill="none"
-            stroke={kind === 'pierre' ? 'rgb(230,120,70)' : 'rgb(255,200,60)'}
-            strokeWidth="1.6"
-          />
+          <circle cx="12" cy="12" r="10" fill="none" stroke="rgb(230,120,70)" strokeWidth="1.6" />
         </>
       )}
       {kind === 'sheep' && (
