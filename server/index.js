@@ -227,6 +227,81 @@ app.get('/api/riddle-types', (_req, res) => {
   )
 })
 
+// Statistiques publiques : uniquement des totaux, jamais de noms ni de secrets du tirage.
+const STAT_EVENTS = new Set([
+  'page_view',
+  'egg_found',
+  'gift_click',
+  'gift_open',
+  'santa_shot',
+  'santa_hit',
+  'fouettard_shot',
+  'fouettard_hit',
+  'pole_game',
+  'pole_gift',
+  'casino_hand',
+  'casino_win',
+  'casino_push',
+  'casino_loss',
+  'bunny_kill',
+  'advent_open',
+])
+app.get('/api/stats', (req, res) => {
+  const one = (sql) => db.prepare(sql).get().n || 0
+  const mine = (sql) => db.prepare(sql).get(req.user.id).n || 0
+  const activity = Object.fromEntries([...STAT_EVENTS].map((key) => [key, 0]))
+  for (const row of db.prepare('SELECT key, count FROM site_activity').all())
+    if (STAT_EVENTS.has(row.key)) activity[row.key] = row.count
+  res.json({
+    community: {
+      users: one('SELECT COUNT(*) AS n FROM users'),
+      families: one('SELECT COUNT(*) AS n FROM families'),
+      members: one('SELECT COUNT(*) AS n FROM members'),
+      riddles: one('SELECT COUNT(*) AS n FROM riddles'),
+      draws: one("SELECT COUNT(*) AS n FROM families WHERE status = 'drawn'"),
+      attempts:
+        one('SELECT COALESCE(SUM(attempts), 0) AS n FROM assignments') +
+        one('SELECT COALESCE(SUM(attempts), 0) AS n FROM decoys'),
+      solved: one('SELECT COUNT(*) AS n FROM assignments WHERE solved_at IS NOT NULL'),
+      gifts_ready: one('SELECT COUNT(*) AS n FROM assignments WHERE gift_ready = 1'),
+      notifications: one('SELECT COUNT(*) AS n FROM notifications'),
+      archives: one('SELECT COUNT(*) AS n FROM archives'),
+    },
+    activity,
+    mine: req.user
+      ? {
+          families: mine('SELECT COUNT(*) AS n FROM members WHERE user_id = ?'),
+          organized: mine('SELECT COUNT(*) AS n FROM families WHERE admin_id = ?'),
+          riddles: mine(
+            'SELECT COUNT(*) AS n FROM riddles r JOIN members m ON m.id = r.member_id WHERE m.user_id = ?',
+          ),
+          attempts:
+            mine(
+              'SELECT COALESCE(SUM(a.attempts), 0) AS n FROM assignments a JOIN members m ON m.id = a.receiver_member_id WHERE m.user_id = ?',
+            ) +
+            mine(
+              'SELECT COALESCE(SUM(d.attempts), 0) AS n FROM decoys d JOIN members m ON m.id = d.member_id WHERE m.user_id = ?',
+            ),
+          solved: mine(
+            'SELECT COUNT(*) AS n FROM assignments a JOIN members m ON m.id = a.receiver_member_id WHERE m.user_id = ? AND a.solved_at IS NOT NULL',
+          ),
+          gifts_ready: mine(
+            'SELECT COUNT(*) AS n FROM assignments a JOIN members m ON m.id = a.giver_member_id WHERE m.user_id = ? AND a.gift_ready = 1',
+          ),
+          notifications: mine('SELECT COUNT(*) AS n FROM notifications WHERE user_id = ?'),
+        }
+      : null,
+  })
+})
+app.post('/api/stats/event', (req, res) => {
+  const key = req.body?.key
+  if (!STAT_EVENTS.has(key)) return bad(res, 'Statistique inconnue.')
+  db.prepare(
+    'INSERT INTO site_activity(key, count) VALUES (?, 1) ON CONFLICT(key) DO UPDATE SET count = count + 1',
+  ).run(key)
+  res.json({ ok: true })
+})
+
 // ================= FAMILLES =================
 app.get('/api/families', requireAuth, (req, res) => {
   const families = db

@@ -18,6 +18,7 @@ import { switchHellMode } from '@/lib/hellMode'
 import { isHunting, setHunt, useHunt } from '@/lib/hunt'
 import { play, preloadWeapon, shotSound, useMuted } from '@/lib/sounds'
 import { findEgg } from '@/lib/eggs'
+import { trackStat } from '@/lib/stats'
 import { cn } from '@/lib/utils'
 import { INVOCATION, SECRETS, WEAPONS, squash, type Weapon } from '@/lib/weapons'
 
@@ -409,6 +410,7 @@ export function Bunny() {
     },
     killed: () => {
       kills.current++
+      trackStat('bunny_kill')
       corpses.current++
       refreshScore()
       if (!isHunting()) {

@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { Bell, LogOut, TreePine, Wrench } from 'lucide-react'
 import { AuthProvider, useAuth } from '@/components/AuthProvider'
@@ -15,6 +15,8 @@ import { useHunt } from '@/lib/hunt'
 import { cn } from '@/lib/utils'
 import { SantaOfTheDay } from '@/components/SantaOfTheDay'
 import { EggCounter } from '@/components/EggCounter'
+import { SiteStats } from '@/components/SiteStats'
+import { trackStat } from '@/lib/stats'
 
 export function Layout() {
   return (
@@ -34,6 +36,12 @@ function Shell() {
   const hell = useHellMode()
   // Chasse infernale : le site disparaît, il ne reste que les lapins et l'armurerie
   const hunt = useHunt()
+  const countedPath = useRef<string | null>(null)
+  useEffect(() => {
+    if (countedPath.current === pathname) return
+    countedPath.current = pathname
+    trackStat('page_view')
+  }, [pathname])
   return (
     <div
       className="relative flex min-h-svh flex-col bg-christmas-night text-christmas-snow"
@@ -68,7 +76,7 @@ function Shell() {
         hidden={hunt}
         className="relative z-10 border-t border-white/8 px-3 py-2 text-center font-mono text-xs text-moon/70"
       >
-        <SantaOfTheDay /> · <EggCounter /> · Escape Santa Corp™ ·{' '}
+        <SantaOfTheDay /> · <EggCounter /> · <SiteStats /> · Escape Santa Corp™ ·{' '}
         <Link
           to="/credits"
           className="underline-offset-4 hover:text-christmas-gold hover:underline"

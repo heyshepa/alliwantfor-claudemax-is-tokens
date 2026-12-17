@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { findEgg } from '@/lib/eggs'
+import { trackStat } from '@/lib/stats'
 import { Gift } from 'lucide-react'
 import { Btn, Card } from '@/components/kit'
 
@@ -64,6 +65,7 @@ export function PoleNordPage() {
               tone="gold"
               size="lg"
               onClick={() => {
+                trackStat('pole_game')
                 setScore(0)
                 setTime(20)
               }}
@@ -84,6 +86,7 @@ export function PoleNordPage() {
               animation: `fall ${d.dur}s linear forwards`,
             }}
             onPointerDown={() => {
+              trackStat('pole_gift')
               setScore((s) => s + 1)
               setDrops((all) => all.filter((x) => x.id !== d.id))
             }}
