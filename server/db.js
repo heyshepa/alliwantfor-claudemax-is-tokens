@@ -87,6 +87,16 @@ CREATE TABLE IF NOT EXISTS notifications (
   is_read INTEGER NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+-- Membre détesté par plus de la moitié de la famille : écarté du tirage, il reçoit une fausse
+-- énigme sans solution. NE QUITTE JAMAIS LE SERVEUR (le navigateur ne voit qu'une énigme normale).
+CREATE TABLE IF NOT EXISTS decoys (
+  family_id INTEGER NOT NULL REFERENCES families(id) ON DELETE CASCADE,
+  member_id INTEGER NOT NULL UNIQUE REFERENCES members(id) ON DELETE CASCADE,
+  riddle_idx INTEGER NOT NULL,
+  attempts INTEGER NOT NULL DEFAULT 0,
+  last_attempt_at INTEGER,
+  revealed_at INTEGER           -- première ouverture de l'énigme : départ du compte à rebours
+);
 -- Souvenir d'une famille détruite, pour la relancer l'année suivante (aucune donnée secrète)
 CREATE TABLE IF NOT EXISTS archives (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
