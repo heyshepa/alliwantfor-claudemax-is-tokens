@@ -396,8 +396,8 @@ export const SECRETS: Secret[] = [
       // À chaque lancer, « Il est où le respect ? » s'affiche au-dessus de la cible.
       special(
         {
-          id: 'bajram',
-          name: 'Lance-Bajram',
+          id: 'lance-respect',
+          name: 'Lance-Respect',
           g: 'm',
           kind: 'explode',
           dmg: 230,

@@ -36,7 +36,7 @@ const GAP: Partial<Record<Sound, number>> = {
   explosion: 120,
   'explosion-petite': 90,
   'lance-pierre': 3600, // la phrase entière, sans se couper
-  respect: 15_400, // le Lance-Bajram : tout le passage, sans se superposer
+  respect: 15_400, // le Lance-Respect : tout le passage, sans se superposer
 }
 
 const bank = new Map<Sound, HTMLAudioElement>()

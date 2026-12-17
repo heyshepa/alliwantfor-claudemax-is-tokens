@@ -671,7 +671,7 @@ export function Bunny() {
     const snd = shotSound(w)
     if (snd) play(snd)
     if (w.special === 'respect') {
-      // Lance-Bajram : la phrase culte s'affiche au-dessus de la cible
+      // Lance-Respect : la phrase culte s'affiche au-dessus de la cible
       const margin = Math.min(W / 2, 230)
       fx.current.push({
         k: 'text',
