@@ -1597,15 +1597,16 @@ export function Bunny() {
         </div>
       )}
       {dog && (
-        <div className="fixed inset-0 z-[72] animate-dog-in bg-christmas-night">
+        <div className="fixed inset-0 z-[72] animate-dog-in">
+          {/* chiot détouré (WebM à fond transparent) : il apparaît seul, par-dessus le site */}
           <video
-            src="/chien/chien.mp4"
+            src="/chien/chien.webm"
             autoPlay
             playsInline
             muted={muted}
             onEnded={dogDone}
             onError={dogDone}
-            className="h-full w-full object-cover"
+            className="absolute bottom-0 left-1/2 h-[92vh] max-w-none -translate-x-1/2 object-contain object-bottom drop-shadow-[0_10px_30px_rgb(0_0_0/0.35)]"
             aria-label="Un chiot arrive et lèche l’écran pour enlever le sang"
           />
           <button
