@@ -33,13 +33,13 @@ export function NotificationsPage() {
     await api('POST', '/api/notifications/read')
     setRows(rows.map((r) => ({ ...r, is_read: true })))
     refresh()
-    toast('Tout est marqué comme lu.')
+    toast('Notifications lues.')
   }
 
   return (
     <div className="mx-auto max-w-3xl animate-rise">
-      <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
-        <h1 className="retro-title text-5xl font-black sm:text-6xl">Notifications</h1>
+      <header className="mb-2 flex flex-wrap items-end justify-between gap-2">
+        <h1 className="retro-title text-3xl font-black sm:text-4xl">Notifications</h1>
         <div className="flex gap-2">
           {perm === 'default' && (
             <Btn
@@ -47,10 +47,10 @@ export function NotificationsPage() {
               onClick={async () => {
                 const p = await Notification.requestPermission()
                 setPerm(p)
-                if (p === 'granted') toast('Le navigateur te préviendra des nouveautés.')
+                if (p === 'granted') toast('Alertes activées.')
               }}
             >
-              <BellRing className="size-4" strokeWidth={2.4} /> Activer les alertes du navigateur
+              <BellRing className="size-4" strokeWidth={2.4} /> Activer les alertes
             </Btn>
           )}
           {rows.some((r) => !r.is_read) && (
@@ -59,12 +59,12 @@ export function NotificationsPage() {
               className="text-moon hover:bg-white/8 hover:text-white"
               onClick={markRead}
             >
-              <CheckCheck className="size-4" strokeWidth={2.4} /> Tout marquer comme lu
+              <CheckCheck className="size-4" strokeWidth={2.4} /> Tout lire
             </Btn>
           )}
         </div>
       </header>
-      <Card className="p-2 sm:p-3">
+      <Card className="p-1 sm:p-1">
         {rows.length ? (
           <ul>
             {rows.map((n) => (
@@ -72,13 +72,13 @@ export function NotificationsPage() {
                 <Link
                   to={n.link ?? '#'}
                   className={cn(
-                    'flex items-start gap-3 rounded-2xl px-4 py-3.5 transition-colors hover:bg-ink/4',
+                    'flex items-start gap-2 border-b border-ink/20 px-2 py-1 hover:bg-ink/4',
                     !n.is_read && 'bg-christmas-gold/10',
                   )}
                 >
                   <span
                     className={cn(
-                      'mt-2 size-2 shrink-0 rounded-full',
+                      'mt-2 size-2 shrink-0',
                       n.is_read ? 'bg-transparent' : 'bg-christmas-red',
                     )}
                   />
@@ -93,11 +93,8 @@ export function NotificationsPage() {
             ))}
           </ul>
         ) : (
-          <div className="p-5">
-            <Empty icon={BellOff} title="Rien de neuf sous le sapin">
-              Tu seras prévenu ici quand le tirage aura lieu, quand ton énigme sera résolue ou quand
-              ton cadeau sera prêt.
-            </Empty>
+          <div className="p-2">
+            <Empty icon={BellOff} title="Aucune notification" />
           </div>
         )}
       </Card>

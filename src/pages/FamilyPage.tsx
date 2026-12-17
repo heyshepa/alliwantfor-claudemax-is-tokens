@@ -13,24 +13,13 @@ import {
   HeartHandshake,
   PenLine,
   Settings2,
-  ShieldCheck,
   Undo2,
   X,
 } from 'lucide-react'
 import { PageLoader, useAuth } from '@/components/AuthProvider'
 import { useToast } from '@/components/Toaster'
 import { Envelope } from '@/components/Envelope'
-import {
-  Avatar,
-  Btn,
-  Card,
-  Chip,
-  ConfirmBtn,
-  ErrorText,
-  IconTile,
-  Label,
-  RIDDLE_ICONS,
-} from '@/components/kit'
+import { Avatar, Btn, Card, Chip, ConfirmBtn, ErrorText, Label } from '@/components/kit'
 import { api, countdownLabel, frDate, type FamilyDetail, type Interest } from '@/lib/api'
 import { cn } from '@/lib/utils'
 
@@ -60,7 +49,7 @@ export function FamilyPage() {
   const open = d.family.status === 'open'
 
   return (
-    <div className="animate-rise space-y-6">
+    <div className="animate-rise space-y-3">
       <FamilyHeader d={d} />
       {d.me && open && <Preparation d={d} reload={load} />}
       {d.me && !open && <Reveal d={d} reload={load} />}
@@ -75,18 +64,18 @@ function FamilyHeader({ d }: { d: FamilyDetail }) {
   const toast = useToast()
   const f = d.family
   return (
-    <header className="flex flex-wrap items-end justify-between gap-6 pb-2">
+    <header className="flex flex-wrap items-end justify-between gap-2">
       <div>
-        <p className="mb-2 text-sm font-medium text-moon">
+        <p className="mb-1 text-xs font-medium text-moon">
           {f.event_label} · {frDate(f.event_date)}
           {f.budget && ` · budget ${f.budget}`}
         </p>
-        <h1 className="retro-title text-[clamp(2.5rem,7vw,4.5rem)] leading-none font-black">
+        <h1 className="retro-title text-[clamp(2rem,6vw,3.5rem)] leading-none font-black">
           {f.name}
         </h1>
       </div>
-      <div className="flex flex-col items-start gap-3 sm:items-end">
-        <span className="font-display text-5xl font-bold text-christmas-gold tabular-nums drop-shadow-[0_0_24px_oklch(0.82_0.15_85/0.35)]">
+      <div className="flex flex-col items-start gap-1 sm:items-end">
+        <span className="font-mono text-3xl font-bold text-christmas-gold tabular-nums">
           {countdownLabel(f.event_date)}
         </span>
         <div className="flex gap-2">
@@ -95,7 +84,7 @@ function FamilyHeader({ d }: { d: FamilyDetail }) {
             download
             className="inline-flex h-9 items-center gap-2 rounded-none border-2 border-christmas-gold bg-white/8 px-3.5 font-mono text-sm font-bold text-white uppercase hover:bg-white/14"
           >
-            <CalendarPlus className="size-4" strokeWidth={2.4} /> Ajouter à mon agenda
+            <CalendarPlus className="size-4" strokeWidth={2.4} /> Agenda
           </a>
           {!d.is_admin && f.status === 'open' && d.me && (
             <ConfirmBtn
@@ -155,38 +144,12 @@ function Preparation({ d, reload }: { d: FamilyDetail; reload: () => void }) {
     }
   }
   const others = d.members.filter((m) => !m.is_me)
-  const steps = [
-    { ok: me.interests.length > 0, label: 'Cocher mes envies' },
-    { ok: !!me.riddle, label: 'Écrire mon énigme' },
-  ]
-  const RIcon = me.riddle ? RIDDLE_ICONS[me.riddle.type] : PenLine
-
   return (
-    <div className="grid gap-6 lg:grid-cols-[1.45fr_1fr]">
+    <div className="grid gap-3 lg:grid-cols-[1.45fr_1fr]">
       <Card>
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-          <h2 className="font-display text-3xl font-bold tracking-tight">Mes préparatifs</h2>
-          <ol className="flex gap-2">
-            {steps.map((s) => (
-              <li
-                key={s.label}
-                className={cn(
-                  'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-semibold',
-                  s.ok ? 'bg-christmas-green/12 text-christmas-green' : 'bg-ink/6 text-ink-soft',
-                )}
-              >
-                {s.ok ? (
-                  <CircleCheck className="size-4" strokeWidth={2.6} />
-                ) : (
-                  <span className="size-3.5 rounded-full border-2 border-current" />
-                )}
-                {s.label}
-              </li>
-            ))}
-          </ol>
-        </div>
+        <h2 className="mb-2 font-display text-2xl font-bold">Mes préférences</h2>
         <fieldset>
-          <legend className="mb-3 text-sm font-semibold">Ce qui me fait plaisir</legend>
+          <legend className="mb-1 text-sm font-semibold">Idées de cadeaux</legend>
           <div className="flex flex-wrap gap-2">
             {interests.map((i) => (
               <Chip
@@ -200,11 +163,7 @@ function Preparation({ d, reload }: { d: FamilyDetail; reload: () => void }) {
             ))}
           </div>
         </fieldset>
-        <Label
-          label="Un mot pour mon père Noël"
-          hint="(tailles, idées, ce que j’ai déjà)"
-          className="mt-6"
-        >
+        <Label label="Un mot pour mon père Noël" hint="(tailles, idées…)" className="mt-3">
           <textarea
             className="min-h-24 field resize-y"
             maxLength={500}
@@ -214,12 +173,8 @@ function Preparation({ d, reload }: { d: FamilyDetail; reload: () => void }) {
           />
         </Label>
         {others.length > 0 && (
-          <fieldset className="mt-6">
-            <legend className="mb-1 text-sm font-semibold">Je refuse d’offrir un cadeau à…</legend>
-            <p className="mb-3 flex items-center gap-1.5 text-[13px] text-ink-soft">
-              <ShieldCheck className="size-4 text-christmas-green" strokeWidth={2.4} /> Secret :
-              personne d’autre ne voit tes refus, pas même l’administrateur.
-            </p>
+          <fieldset className="mt-3">
+            <legend className="mb-1 text-sm font-semibold">Mes refus (secrets)</legend>
             <div className="flex flex-wrap gap-2">
               {others.map((m) => (
                 <Chip
@@ -235,7 +190,7 @@ function Preparation({ d, reload }: { d: FamilyDetail; reload: () => void }) {
             </div>
           </fieldset>
         )}
-        <div className="mt-6 grid gap-3">
+        <div className="mt-3 grid gap-2">
           <ErrorText>{error}</ErrorText>
           <Btn size="lg" loading={busy} onClick={save} className="justify-self-start">
             Enregistrer
@@ -243,26 +198,11 @@ function Preparation({ d, reload }: { d: FamilyDetail; reload: () => void }) {
         </div>
       </Card>
 
-      <section className="flex flex-col gap-4 card-night p-6 sm:p-8">
-        <IconTile icon={RIcon} tone={me.riddle ? 'gold' : 'red'} />
+      <section className="flex flex-col gap-2 card-night p-3 sm:p-4">
         {me.riddle ? (
-          <>
-            <h2 className="font-display text-2xl font-bold tracking-tight">
-              « {me.riddle.title} »
-            </h2>
-            <p className="text-moon">
-              Ton énigme est prête. Le jour du tirage, elle partira chez ton destinataire, sans ton
-              nom.
-            </p>
-          </>
+          <h2 className="font-display text-xl font-bold">Mon énigme : « {me.riddle.title} »</h2>
         ) : (
-          <>
-            <h2 className="font-display text-2xl font-bold tracking-tight">Ton énigme t’attend</h2>
-            <p className="text-moon">
-              C’est elle qui protège ton secret : ton destinataire devra la résoudre pour que tu
-              découvres son nom. Sans énigme, pas de tirage.
-            </p>
-          </>
+          <h2 className="font-display text-xl font-bold">Mon énigme</h2>
         )}
         <Link
           to={`/familles/${d.family.id}/mon-enigme`}
@@ -285,20 +225,13 @@ function Reveal({ d, reload }: { d: FamilyDetail; reload: () => void }) {
   const inc = d.me!.incoming
   const mis = d.me!.mission
   const [busy, setBusy] = useState(false)
-  const IncIcon = inc ? RIDDLE_ICONS[inc.type] : Gift
-
   const setReady = async (ready: boolean) => {
     setBusy(true)
     try {
       await api('POST', `/api/families/${d.family.id}/gift-ready`, { ready })
-      toast(
-        ready
-          ? 'Cadeau prêt. Ton destinataire est prévenu, sans ton nom.'
-          : 'Noté, le cadeau n’est pas encore prêt.',
-        {
-          action: ready ? { label: 'Annuler', run: () => setReady(false) } : undefined,
-        },
-      )
+      toast(ready ? 'Cadeau prêt.' : 'Cadeau non prêt.', {
+        action: ready ? { label: 'Annuler', run: () => setReady(false) } : undefined,
+      })
       reload()
     } finally {
       setBusy(false)
@@ -306,40 +239,30 @@ function Reveal({ d, reload }: { d: FamilyDetail; reload: () => void }) {
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-2">
-      <section className="flex flex-col gap-4 card-night p-6 sm:p-8">
-        <IconTile icon={IncIcon} tone={inc?.solved ? 'green' : 'gold'} />
-        <h2 className="font-display text-3xl font-bold tracking-tight">
-          L’énigme de ton père Noël
-        </h2>
+    <div className="grid gap-3 lg:grid-cols-2">
+      <section className="flex flex-col gap-2 card-night p-3 sm:p-4">
+        <h2 className="font-display text-2xl font-bold">Énigme reçue</h2>
         {inc ? (
           inc.solved ? (
             <>
-              <p className="text-moon">
-                Résolue. Ton père Noël sait maintenant qu’il t’offre un cadeau. Toi, tu découvriras
-                qui il est au pied du sapin.
-              </p>
+              <p className="text-moon">Résolue. Ton père Noël connaît ton nom.</p>
               {inc.gift_ready && (
-                <p className="inline-flex items-center gap-2 self-start glow-gold rounded-xl px-3.5 py-2 text-sm font-semibold">
-                  <Gift className="size-4" strokeWidth={2.4} /> Il a déjà préparé ton cadeau
+                <p className="inline-flex items-center gap-2 self-start glow-gold px-2 py-1 text-sm font-semibold">
+                  <Gift className="size-4" strokeWidth={2.4} /> Cadeau prêt
                 </p>
               )}
             </>
           ) : (
             <>
-              <p className="text-moon">
-                Un père Noël mystère t’a laissé «{' '}
-                <span className="font-semibold text-white">{inc.title}</span> ». Tant que tu ne l’as
-                pas résolue, il ignore à qui il offre.
-              </p>
+              <p className="text-moon">« {inc.title} »</p>
               {inc.attempts > 0 && (
                 <p className="text-sm text-moon/80">
-                  {inc.attempts} tentative{inc.attempts > 1 ? 's' : ''} pour l’instant.
+                  {inc.attempts} tentative{inc.attempts > 1 ? 's' : ''}.
                 </p>
               )}
               <Link
                 to={`/familles/${d.family.id}/enigme`}
-                className="mt-auto inline-flex h-12 items-center self-start glow-red rounded-none px-6 font-mono font-bold uppercase"
+                className="mt-auto inline-flex h-9 items-center self-start glow-red px-3 font-mono font-bold uppercase"
               >
                 Résoudre l’énigme
               </Link>
@@ -350,11 +273,14 @@ function Reveal({ d, reload }: { d: FamilyDetail; reload: () => void }) {
         )}
       </section>
 
-      <Card className="flex flex-col gap-5">
-        <h2 className="font-display text-3xl font-bold tracking-tight">Ta mission de père Noël</h2>
+      <Card className="flex flex-col gap-2">
+        <h2 className="font-display text-2xl font-bold">Mon cadeau</h2>
         {mis ? (
           <>
-            <Envelope open={mis.solved} className={mis.solved ? 'mt-36 mb-2' : 'mt-4 mb-2'}>
+            <Envelope
+              open={mis.solved}
+              className={mis.solved ? 'mt-20 mb-1 [--env-w:260px]' : 'mt-2 mb-1 [--env-w:260px]'}
+            >
               {mis.receiver && (
                 <>
                   <span className="text-[13px] font-medium text-ink-soft">
@@ -367,13 +293,13 @@ function Reveal({ d, reload }: { d: FamilyDetail; reload: () => void }) {
               )}
             </Envelope>
             {mis.solved && mis.receiver ? (
-              <div className="grid animate-rise gap-4 [animation-delay:900ms]">
+              <div className="grid animate-rise gap-2 [animation-delay:900ms]">
                 {mis.receiver.interests.length > 0 && (
                   <div className="flex flex-wrap gap-2">
                     {mis.receiver.interests.map((i) => (
                       <span
                         key={i.id}
-                        className="rounded-full bg-christmas-green/12 px-3 py-1.5 text-sm font-medium text-christmas-green"
+                        className="border border-christmas-green bg-christmas-green/12 px-2 py-1 text-sm font-medium text-christmas-green"
                       >
                         {i.label}
                       </span>
@@ -381,7 +307,7 @@ function Reveal({ d, reload }: { d: FamilyDetail; reload: () => void }) {
                   </div>
                 )}
                 {mis.receiver.wish_note && (
-                  <blockquote className="rounded-2xl border-l-4 border-christmas-gold bg-christmas-gold/12 px-4 py-3 whitespace-pre-line text-ink">
+                  <blockquote className="border-l-4 border-christmas-gold bg-christmas-gold/12 px-2 py-1 whitespace-pre-line text-ink">
                     {mis.receiver.wish_note}
                   </blockquote>
                 )}
@@ -392,7 +318,7 @@ function Reveal({ d, reload }: { d: FamilyDetail; reload: () => void }) {
                     onClick={() => setReady(false)}
                     className="justify-self-start"
                   >
-                    <Undo2 className="size-4" strokeWidth={2.4} /> Finalement, pas encore prêt
+                    <Undo2 className="size-4" strokeWidth={2.4} /> Pas prêt
                   </Btn>
                 ) : (
                   <Btn
@@ -402,17 +328,14 @@ function Reveal({ d, reload }: { d: FamilyDetail; reload: () => void }) {
                     onClick={() => setReady(true)}
                     className="justify-self-start"
                   >
-                    <Gift className="size-4" strokeWidth={2.4} /> Mon cadeau est prêt
+                    <Gift className="size-4" strokeWidth={2.4} /> Cadeau prêt
                   </Btn>
                 )}
               </div>
             ) : (
               <p className="text-ink-soft">
-                L’enveloppe reste scellée sur le serveur : ton destinataire n’a pas encore percé «{' '}
-                {d.me?.riddle?.title} ».{' '}
-                {mis.attempts
-                  ? `Il ou elle a déjà essayé ${mis.attempts} fois.`
-                  : 'Personne n’a encore tenté sa chance.'}
+                Destinataire caché. Énigme « {d.me?.riddle?.title} » : {mis.attempts} essai
+                {mis.attempts > 1 ? 's' : ''}.
               </p>
             )}
           </>
@@ -443,15 +366,15 @@ function AdminPanel({ d, reload }: { d: FamilyDetail; reload: () => void }) {
   }
 
   return (
-    <section className="card-night p-6 sm:p-8">
-      <h2 className="mb-6 flex items-center gap-2.5 font-display text-3xl font-bold tracking-tight">
-        <Crown className="size-6 text-christmas-gold" strokeWidth={2.4} /> Espace administrateur
+    <section className="card-night p-3 sm:p-4">
+      <h2 className="mb-3 flex items-center gap-2 font-mono text-xl font-black uppercase">
+        <Crown className="size-5 text-christmas-gold" strokeWidth={2.4} /> Administration
       </h2>
       {open ? (
-        <div className="grid gap-8 lg:grid-cols-2">
-          <div className="grid content-start gap-4">
+        <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid content-start gap-2">
             <div>
-              <p className="mb-2 text-sm font-semibold">Lien d’invitation</p>
+              <p className="mb-1 text-sm font-semibold">Invitation</p>
               <div className="flex gap-2">
                 <input
                   className="field flex-1 border-white/15 bg-white/8 text-white"
@@ -470,12 +393,12 @@ function AdminPanel({ d, reload }: { d: FamilyDetail; reload: () => void }) {
                   <Copy className="size-4" strokeWidth={2.4} /> Copier
                 </Btn>
               </div>
-              <p className="mt-2 text-sm text-moon">
-                ou le code{' '}
+              <p className="mt-1 text-sm text-moon">
+                Code :{' '}
                 <b className="font-mono tracking-wider text-christmas-gold">{a.invite_code}</b>
               </p>
             </div>
-            <div className="flex flex-wrap gap-2 pt-2">
+            <div className="flex flex-wrap gap-2">
               <ConfirmBtn
                 size="lg"
                 disabled={!a.can_draw}
@@ -483,7 +406,7 @@ function AdminPanel({ d, reload }: { d: FamilyDetail; reload: () => void }) {
                 onConfirm={async () => {
                   try {
                     await api('POST', `/api/families/${f.id}/draw`)
-                    toast('Tirage fait. Chacun a reçu l’énigme de son père Noël.')
+                    toast('Tirage effectué.')
                     window.dispatchEvent(new Event('santa:sleigh'))
                     reload()
                   } catch (e) {
@@ -506,27 +429,21 @@ function AdminPanel({ d, reload }: { d: FamilyDetail; reload: () => void }) {
                     )
                   }
                 >
-                  <BellRing className="size-4" strokeWidth={2.4} /> Relancer les retardataires
+                  <BellRing className="size-4" strokeWidth={2.4} /> Relancer
                 </Btn>
               )}
             </div>
           </div>
           <div>
-            <p className="mb-1 text-sm font-semibold">Diagnostic du traîneau</p>
-            <p className="mb-3 text-[13px] text-moon">
-              Anonyme : tu vois si quelqu’un risque de rester sans père Noël, jamais qui a refusé
-              qui.
-            </p>
-            <ul className="grid gap-2 text-sm">
+            <p className="mb-1 text-sm font-semibold">Avant le tirage</p>
+            <ul className="grid gap-1 text-sm">
               {!a.diagnostic?.enough_members && (
                 <Diag level="warn">Il faut au moins 3 membres pour garder le secret.</Diag>
               )}
-              {a.diagnostic?.missing_riddles.length ? (
+              {!!a.diagnostic?.missing_riddles.length && (
                 <Diag level="warn">
                   Énigme manquante : {a.diagnostic.missing_riddles.join(', ')}
                 </Diag>
-              ) : (
-                <Diag level="ok">Toutes les énigmes sont prêtes.</Diag>
               )}
               {a.diagnostic?.alerts.map((al, i) => (
                 <Diag key={i} level={al.level}>
@@ -542,39 +459,38 @@ function AdminPanel({ d, reload }: { d: FamilyDetail; reload: () => void }) {
                         )
                       }
                     >
-                      <HeartHandshake className="size-4" strokeWidth={2.4} /> Envoyer un appel à la
-                      bienveillance
+                      <HeartHandshake className="size-4" strokeWidth={2.4} /> Demander de revoir les
+                      refus
                     </button>
                   )}
                 </Diag>
               ))}
-              {a.diagnostic?.feasible ? (
-                <Diag level="ok">Un tirage qui respecte tous les refus est possible.</Diag>
-              ) : (
+              {!a.diagnostic?.feasible && (
                 <Diag level="bad">Aucun tirage ne peut respecter tous les refus actuels.</Diag>
               )}
+              {a.can_draw && <Diag level="ok">Prêt pour le tirage.</Diag>}
             </ul>
           </div>
         </div>
       ) : (
-        <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr] lg:items-end">
+        <div className="grid gap-3 lg:grid-cols-[1.4fr_1fr] lg:items-end">
           <div>
-            <p className="mb-3 text-sm font-semibold">Avancement (anonyme)</p>
+            <p className="mb-1 text-sm font-semibold">Avancement</p>
             <div
-              className="h-3 overflow-hidden rounded-full bg-white/10"
+              className="h-3 overflow-hidden bg-white/10"
               role="progressbar"
               aria-valuemin={0}
               aria-valuemax={a.progress!.total}
               aria-valuenow={a.progress!.solved}
             >
               <div
-                className="h-full glow-gold rounded-full transition-[width] duration-700 ease-(--ease-out-quint)"
+                className="h-full bg-christmas-gold transition-[width] duration-700 ease-(--ease-out-quint)"
                 style={{
                   width: `${Math.round((100 * a.progress!.solved) / Math.max(1, a.progress!.total))}%`,
                 }}
               />
             </div>
-            <p className="mt-3 text-moon">
+            <p className="mt-1 text-sm text-moon">
               <b className="text-white tabular-nums">
                 {a.progress!.solved} / {a.progress!.total}
               </b>{' '}
@@ -596,7 +512,7 @@ function AdminPanel({ d, reload }: { d: FamilyDetail; reload: () => void }) {
                   )
                 }
               >
-                <BellRing className="size-4" strokeWidth={2.4} /> Relancer ceux qui cherchent
+                <BellRing className="size-4" strokeWidth={2.4} /> Relancer
               </Btn>
             )}
             <ConfirmBtn
@@ -616,13 +532,13 @@ function AdminPanel({ d, reload }: { d: FamilyDetail; reload: () => void }) {
         </div>
       )}
 
-      <details className="group mt-8 border-t border-white/10 pt-5">
-        <summary className="inline-flex items-center gap-2 rounded-lg text-sm font-semibold text-moon transition-colors hover:text-white">
+      <details className="group mt-3 border-t border-white/10 pt-2">
+        <summary className="inline-flex items-center gap-2 text-sm font-semibold text-moon hover:text-white">
           <Settings2
             className="size-4 transition-transform duration-300 ease-(--ease-out-quint) group-open:rotate-90"
             strokeWidth={2.4}
           />{' '}
-          Réglages de la famille
+          Réglages
         </summary>
         <Settings d={d} reload={reload} onDeleted={() => navigate('/familles')} />
       </details>
@@ -635,7 +551,7 @@ function Diag({ level, children }: { level: 'ok' | 'warn' | 'bad'; children: Rea
   return (
     <li
       className={cn(
-        'flex gap-2.5 rounded-xl px-3.5 py-2.5',
+        'flex gap-2 border border-current px-2 py-1',
         level === 'ok' && 'bg-christmas-green/20 text-[oklch(0.88_0.08_155)]',
         level === 'warn' && 'bg-christmas-gold/12 text-[oklch(0.9_0.1_88)]',
         level === 'bad' && 'bg-christmas-red/22 text-[oklch(0.88_0.08_27)]',
@@ -671,7 +587,7 @@ function Settings({
   const dark = 'field border-white/15 bg-white/8 text-white [color-scheme:dark]'
   return (
     <form
-      className="mt-5 grid gap-4 sm:grid-cols-2"
+      className="mt-2 grid gap-2 sm:grid-cols-2"
       onSubmit={async (e) => {
         e.preventDefault()
         setBusy(true)
@@ -739,12 +655,12 @@ function Members({ d, reload }: { d: FamilyDetail; reload: () => void }) {
   const open = d.family.status === 'open'
   return (
     <Card>
-      <h2 className="mb-5 font-display text-3xl font-bold tracking-tight">
-        La famille <span className="text-ink-soft tabular-nums">({d.members.length})</span>
+      <h2 className="mb-2 font-mono text-xl font-black uppercase">
+        Membres <span className="text-ink-soft tabular-nums">({d.members.length})</span>
       </h2>
-      <ul className="grid gap-x-8 sm:grid-cols-2">
+      <ul className="grid gap-x-4 sm:grid-cols-2">
         {d.members.map((m) => (
-          <li key={m.id} className="flex items-center gap-3 border-b border-ink/8 py-3">
+          <li key={m.id} className="flex items-center gap-2 border-b border-ink/20 py-1">
             <Avatar name={m.name} seed={m.user_id} />
             <div className="min-w-0 flex-1">
               <p className="truncate font-semibold">

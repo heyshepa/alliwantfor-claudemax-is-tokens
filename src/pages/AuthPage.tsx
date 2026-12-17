@@ -31,7 +31,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
         form,
       )
       await refresh()
-      toast(isLogin ? `Bon retour, ${r.user.name}.` : `Bienvenue chez les lutins, ${r.user.name}.`)
+      toast(isLogin ? `Connecté : ${r.user.name}` : `Compte créé : ${r.user.name}`)
       navigate(next, { replace: true })
     } catch (err) {
       setError((err as Error).message)
@@ -44,14 +44,14 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   const q = params.get('next') ? `?next=${encodeURIComponent(next)}` : ''
 
   return (
-    <div className="mx-auto max-w-md animate-rise pt-6">
-      <h1 className="mb-6 retro-title text-4xl font-black sm:text-5xl">
-        {isLogin ? 'Bon retour au Pôle Nord' : 'Rejoindre les lutins'}
+    <div className="mx-auto max-w-md animate-rise pt-2">
+      <h1 className="mb-2 retro-title text-3xl font-black sm:text-4xl">
+        {isLogin ? 'Connexion' : 'Inscription'}
       </h1>
       <Card>
-        <form onSubmit={submit} className="grid gap-5">
+        <form onSubmit={submit} className="grid gap-2">
           {!isLogin && (
-            <Label label="Prénom" hint="(ou surnom de famille)">
+            <Label label="Prénom">
               <input
                 className="field"
                 required
@@ -89,13 +89,12 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
           </Btn>
         </form>
       </Card>
-      <p className="mt-5 text-center text-moon">
-        {isLogin ? 'Pas encore de compte ? ' : 'Déjà inscrit ? '}
+      <p className="mt-2 text-center text-moon">
         <Link
           className="font-semibold text-christmas-gold underline-offset-4 hover:underline"
           to={(isLogin ? '/inscription' : '/connexion') + q}
         >
-          {isLogin ? 'Crée-le en 20 secondes' : 'Connecte-toi'}
+          {isLogin ? 'Créer un compte' : 'Se connecter'}
         </Link>
       </p>
     </div>

@@ -33,25 +33,25 @@ export function AdminPage() {
     ['Participations', d.stats.members],
     ['Énigmes résolues', `${d.stats.solved} / ${d.stats.assignments}`],
   ] as const
-  const th = 'px-4 py-3 text-left text-[13px] font-semibold text-ink-soft'
-  const td = 'px-4 py-3.5 align-middle'
+  const th = 'px-2 py-1 text-left text-[13px] font-semibold text-ink-soft'
+  const td = 'px-2 py-1 align-middle'
 
   return (
-    <div className="animate-rise space-y-6">
-      <h1 className="retro-title text-5xl font-black sm:text-6xl">L’Atelier du Grand Lutin</h1>
+    <div className="animate-rise space-y-3">
+      <h1 className="retro-title text-3xl font-black sm:text-4xl">Administration</h1>
 
-      <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <dl className="grid grid-cols-2 gap-1 lg:grid-cols-4">
         {stats.map(([k, v]) => (
-          <div key={k} className="card-night p-5">
+          <div key={k} className="card-night p-2">
             <dt className="text-sm text-moon">{k}</dt>
-            <dd className="mt-1 font-display text-4xl font-bold text-white tabular-nums">{v}</dd>
+            <dd className="font-mono text-2xl font-black text-white tabular-nums">{v}</dd>
           </div>
         ))}
       </dl>
 
       <Card className="p-0 sm:p-0">
-        <h2 className="px-6 pt-6 font-display text-2xl font-bold">Familles</h2>
-        <div className="overflow-x-auto p-2">
+        <h2 className="px-2 pt-2 font-mono text-xl font-black uppercase">Familles</h2>
+        <div className="overflow-x-auto p-1">
           <table className="w-full min-w-[720px] text-sm">
             <thead>
               <tr className="border-b border-ink/8">
@@ -91,11 +91,11 @@ export function AdminPage() {
                   <td className={`${td} tabular-nums`}>{f.member_count}</td>
                   <td className={td}>
                     {f.status === 'drawn' ? (
-                      <span className="rounded-full bg-christmas-green/12 px-2.5 py-1 text-[13px] font-semibold text-christmas-green tabular-nums">
+                      <span className="bg-christmas-green/12 px-2 py-1 text-[13px] font-semibold text-christmas-green tabular-nums">
                         Tirée · {f.solved}/{f.member_count}
                       </span>
                     ) : (
-                      <span className="rounded-full bg-ink/6 px-2.5 py-1 text-[13px] font-semibold text-ink-soft">
+                      <span className="bg-ink/6 px-2 py-1 text-[13px] font-semibold text-ink-soft">
                         Ouverte
                       </span>
                     )}
@@ -141,14 +141,10 @@ export function AdminPage() {
         </div>
       </Card>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <section className="card-night p-6">
-          <h2 className="font-display text-2xl font-bold">Archives, d’année en année</h2>
-          <p className="mt-1 mb-4 text-sm text-moon">
-            Les familles fondent le lendemain de leur fête. On garde le nom et les participants,
-            aucun secret.
-          </p>
-          <ul className="grid gap-2">
+      <div className="grid gap-3 lg:grid-cols-2">
+        <section className="card-night p-3">
+          <h2 className="mb-2 font-mono text-xl font-black uppercase">Archives</h2>
+          <ul className="grid gap-1">
             {d.archives.map((a) => (
               <ArchiveRow
                 key={a.id}
@@ -174,17 +170,17 @@ export function AdminPage() {
       </div>
 
       <Card>
-        <h2 className="mb-4 font-display text-2xl font-bold">Utilisateurs</h2>
-        <ul className="grid gap-x-8 sm:grid-cols-2">
+        <h2 className="mb-2 font-mono text-xl font-black uppercase">Utilisateurs</h2>
+        <ul className="grid gap-x-4 sm:grid-cols-2">
           {d.users.map((u) => (
-            <li key={u.id} className="flex items-center gap-3 border-b border-ink/8 py-3">
+            <li key={u.id} className="flex items-center gap-2 border-b border-ink/20 py-1">
               <Avatar name={u.name} seed={u.id} className="size-9 text-sm" />
               <div className="min-w-0 flex-1">
                 <p className="truncate font-semibold">
                   {u.name}{' '}
                   {u.is_superadmin && (
-                    <span className="ml-1 rounded-full bg-christmas-gold/30 px-2 py-0.5 text-[11px] font-bold">
-                      Grand Lutin
+                    <span className="ml-1 bg-christmas-gold/30 px-2 py-0.5 text-[11px] font-bold">
+                      Admin
                     </span>
                   )}
                 </p>
@@ -239,7 +235,7 @@ function ArchiveRow({
 }) {
   const [date, setDate] = useState('')
   return (
-    <li className="flex flex-wrap items-center gap-2 rounded-2xl bg-white/6 p-3">
+    <li className="flex flex-wrap items-center gap-2 border border-white/30 bg-white/6 p-2">
       <span className="min-w-40 flex-1">
         <b>{a.name}</b>
         <br />
@@ -260,7 +256,7 @@ function ArchiveRow({
       </Btn>
       <button
         onClick={onDelete}
-        className="rounded-lg p-1.5 text-moon hover:bg-white/10 hover:text-white"
+        className="p-1 text-moon hover:bg-white/10 hover:text-white"
         aria-label={`Supprimer l'archive ${a.name}`}
       >
         <X className="size-4" strokeWidth={2.4} />
@@ -278,20 +274,17 @@ function Interests({
 }) {
   const [label, setLabel] = useState('')
   return (
-    <Card className="p-6 sm:p-6">
-      <h2 className="font-display text-2xl font-bold">Centres d’intérêt</h2>
-      <p className="mt-1 mb-4 text-sm text-ink-soft">
-        Ce que les membres peuvent cocher pour guider leur père Noël.
-      </p>
+    <Card>
+      <h2 className="mb-2 font-mono text-xl font-black uppercase">Centres d’intérêt</h2>
       <div className="flex flex-wrap gap-2">
         {d.interests.map((i) => (
           <span
             key={i.id}
-            className="inline-flex items-center gap-1 rounded-full border border-ink/12 bg-white/60 py-1 pr-1 pl-3 text-sm font-medium"
+            className="inline-flex items-center gap-1 border border-ink/50 bg-white/60 py-1 pr-1 pl-2 text-sm font-medium"
           >
             {i.label}
             <button
-              className="rounded-full p-1 text-ink-soft hover:bg-christmas-red/10 hover:text-christmas-red"
+              className="p-1 text-ink-soft hover:bg-christmas-red/10 hover:text-christmas-red"
               aria-label={`Supprimer ${i.label}`}
               onClick={() =>
                 act('DELETE', `/api/admin/interests/${i.id}`, `« ${i.label} » retiré.`)
@@ -303,7 +296,7 @@ function Interests({
         ))}
       </div>
       <form
-        className="mt-4 flex gap-2"
+        className="mt-2 flex gap-2"
         onSubmit={async (e) => {
           e.preventDefault()
           await act('POST', '/api/admin/interests', `« ${label} » ajouté.`, { label })
@@ -314,7 +307,7 @@ function Interests({
           className="field"
           required
           maxLength={40}
-          placeholder="Nouveau domaine, ex. Astronomie"
+          placeholder="Nouveau centre d’intérêt"
           value={label}
           onChange={(e) => setLabel(e.target.value)}
         />
