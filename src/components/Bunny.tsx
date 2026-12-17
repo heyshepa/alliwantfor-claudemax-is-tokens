@@ -17,7 +17,7 @@ import { Armory } from '@/components/Armory'
 import { switchHellMode } from '@/lib/hellMode'
 import { isHunting, setHunt, useHunt } from '@/lib/hunt'
 import { play, preloadWeapon, shotSound, useMuted } from '@/lib/sounds'
-import { SECRETS, WEAPONS, squash, type Weapon } from '@/lib/weapons'
+import { INVOCATION, SECRETS, WEAPONS, squash, type Weapon } from '@/lib/weapons'
 
 import cadre from '../../public/lapin/cadre.json'
 
@@ -126,8 +126,14 @@ type Ctx = {
 }
 
 /** Armes qui lancent une tête : la photo et la couleur du cercle autour. */
-const FACES: Partial<Record<string, { src: string; ring: string }>> = {
+const FACES: Partial<Record<string, { src: string | string[]; ring: string; r?: number }>> = {
   pierre: { src: '/lapin/pierre.webp', ring: 'rgb(230,120,70)' },
+  // un des six pères Noël diaboliques, au hasard, qui tombe du ciel
+  invoke: {
+    src: [1, 2, 3, 4, 5, 6].map((n) => `/peres-noel/enfer/diable-${n}.webp`),
+    ring: 'rgb(255,90,40)',
+    r: 34,
+  },
 }
 /** Photos des têtes, chargées à la première utilisation. */
 const faceImgs = new Map<string, HTMLImageElement>()
@@ -715,10 +721,12 @@ export function Bunny() {
         if (!impact(px, py, w.radius, w.dmg, w)) bulletHole(px, py)
       }
     } else if (w.kind === 'explode') {
+      // l'invocation tombe du ciel, à la verticale de la cible
+      const sky = w.special === 'invoke'
       const launchBomb = () =>
         shells.current.push({
-          x0: gx,
-          y0: gy,
+          x0: sky ? x : gx,
+          y0: sky ? -80 : gy,
           x1: x,
           y1: y,
           t0: performance.now(),
@@ -1118,8 +1126,9 @@ export function Bunny() {
         } else if (sw.special && FACES[sw.special]) {
           // une tête ronde (Pierre, Bajram) qui tourne en vol
           const face = FACES[sw.special]!
-          const img = faceImg(face.src)
-          const rr = 22
+          const srcs = Array.isArray(face.src) ? face.src : [face.src]
+          const img = faceImg(srcs[Math.floor(sh.t0) % srcs.length])
+          const rr = face.r ?? 22
           f.save()
           f.translate(x, y)
           f.rotate((now - sh.t0) / 90)
@@ -1131,7 +1140,7 @@ export function Bunny() {
           f.strokeStyle = face.ring
           f.lineWidth = 2.5
           f.beginPath()
-          f.arc(x, y, 22, 0, Math.PI * 2)
+          f.arc(x, y, rr, 0, Math.PI * 2)
           f.stroke()
         } else if (sw.special === 'sheep') {
           f.fillStyle = 'rgb(245,245,240)'
@@ -1514,6 +1523,7 @@ export function Bunny() {
   // la Sainte Grenade fait partie des armes secrètes de Worms
   const available = [
     ...SECRETS.filter((x) => unlocked.includes(x.game)).flatMap((x) => x.weapons),
+    INVOCATION,
     ...WEAPONS,
   ]
   const locked = SECRETS.filter((x) => !unlocked.includes(x.game))

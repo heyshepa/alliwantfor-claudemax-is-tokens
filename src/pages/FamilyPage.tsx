@@ -19,6 +19,7 @@ import {
 import { PageLoader, useAuth } from '@/components/AuthProvider'
 import { useToast } from '@/components/Toaster'
 import { Envelope } from '@/components/Envelope'
+import { SantaSlot } from '@/components/SantaSlot'
 import { Avatar, Btn, Card, Chip, ConfirmBtn, ErrorText, Label } from '@/components/kit'
 import { api, ApiError, countdownLabel, frDate, type FamilyDetail, type Interest } from '@/lib/api'
 import { cn } from '@/lib/utils'
@@ -277,6 +278,7 @@ function Reveal({ d, reload }: { d: FamilyDetail; reload: () => void }) {
               >
                 Résoudre l’énigme
               </Link>
+              <SantaSlot />
             </>
           )
         ) : (
