@@ -123,16 +123,24 @@ type Ctx = {
   gone: (id: number, wasDead: boolean) => void
 }
 
-/** Le gestionnaire : arrivées, armes, tirs, sang et morceaux communs à tous les lapins. */
-/** Visage du Lance-Pierre, chargé à la première utilisation. */
-let pierre: HTMLImageElement | null = null
-function pierreImg() {
-  if (!pierre) {
-    pierre = new Image()
-    pierre.src = '/lapin/pierre.webp'
-  }
-  return pierre
+/** Armes qui lancent une tête : la photo et la couleur du cercle autour. */
+const FACES: Partial<Record<string, { src: string; ring: string }>> = {
+  pierre: { src: '/lapin/pierre.webp', ring: 'rgb(230,120,70)' },
+  respect: { src: '/lapin/bajram.webp', ring: 'rgb(255,200,60)' },
 }
+/** Photos des têtes, chargées à la première utilisation. */
+const faceImgs = new Map<string, HTMLImageElement>()
+function faceImg(src: string) {
+  let img = faceImgs.get(src)
+  if (!img) {
+    img = new Image()
+    img.src = src
+    faceImgs.set(src, img)
+  }
+  return img
+}
+
+/** Le gestionnaire : arrivées, armes, tirs, sang et morceaux communs à tous les lapins. */
 
 export function Bunny() {
   const toast = useToast()
@@ -1038,9 +1046,10 @@ export function Bunny() {
           f.arc(x, y, rr * 2, 0, Math.PI * 2)
           f.fill()
           f.globalCompositeOperation = 'source-over'
-        } else if (sw.special === 'pierre') {
-          // la tête de Pierre, ronde, qui tourne en vol
-          const img = pierreImg()
+        } else if (sw.special && FACES[sw.special]) {
+          // une tête ronde (Pierre, Bajram) qui tourne en vol
+          const face = FACES[sw.special]!
+          const img = faceImg(face.src)
           const rr = 22
           f.save()
           f.translate(x, y)
@@ -1050,7 +1059,7 @@ export function Bunny() {
           f.clip()
           if (img.complete) f.drawImage(img, -rr, -rr, rr * 2, rr * 2)
           f.restore()
-          f.strokeStyle = 'rgb(230,120,70)'
+          f.strokeStyle = face.ring
           f.lineWidth = 2.5
           f.beginPath()
           f.arc(x, y, 22, 0, Math.PI * 2)
