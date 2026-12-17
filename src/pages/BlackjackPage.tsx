@@ -18,6 +18,7 @@ import {
 } from '@/lib/blackjack'
 import { useMuted } from '@/lib/sounds'
 import { cn } from '@/lib/utils'
+import { findEgg } from '@/lib/eggs'
 
 // Le casino des Enfers (chaussette cachée du mode enfer, on y entre par le petit diable de
 // HellDealer). Vue depuis la place du joueur, en calques : le décor, le croupier, puis la table
@@ -123,6 +124,7 @@ function end(game: Game): Game & { payout: number } {
 const money = (n: number) => `${n.toLocaleString('fr-FR')} $`
 
 export function BlackjackPage() {
+  useEffect(() => findEgg('casino'), [])
   const [bank, setBank] = useState(loadBank)
   const [bet, setBet] = useState(0)
   const [g, setG] = useState<Game>(() => ({

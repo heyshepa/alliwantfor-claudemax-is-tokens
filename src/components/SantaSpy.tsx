@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { DEVILS } from '@/lib/hellMode'
 import { SANTAS, pick } from '@/lib/peresNoel'
+import { findEgg } from '@/lib/eggs'
 import { cn } from '@/lib/utils'
 
 const LINES = [
@@ -26,6 +27,7 @@ export function SantaSpy() {
   const [peek, setPeek] = useState<Peek | null>(null)
   useEffect(() => {
     const on = (e: Event) => {
+      findEgg('espion')
       const evil = !!(e as CustomEvent<{ evil?: boolean }>).detail?.evil
       setPeek({
         id: Date.now(),

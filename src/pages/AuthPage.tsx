@@ -7,6 +7,7 @@ import { useToast } from '@/components/Toaster'
 import { Btn, Card, ErrorText, Label } from '@/components/kit'
 import { api, ApiError, type User } from '@/lib/api'
 import { play } from '@/lib/sounds'
+import { findEgg } from '@/lib/eggs'
 import { useHellMode } from '@/lib/hellMode'
 
 // Une seule page pour la connexion et l'inscription
@@ -60,6 +61,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
         fail('login', 'Aucun compte ne correspond à cet e-mail et ce mot de passe.')
       } else {
         setError((err as Error).message)
+        if ((err as Error).message.includes('6 décembre')) findEgg('nicolas')
         play('erreur')
       }
     } finally {

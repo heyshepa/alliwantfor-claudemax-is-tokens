@@ -35,7 +35,16 @@ export type Base = {
 
 /** comportement à part des armes spéciales */
 export type Special =
-  'holy' | 'bfg' | 'gravity' | 'portal' | 'raygun' | 'sheep' | 'respect' | 'pierre' | 'invoke'
+  | 'holy'
+  | 'bfg'
+  | 'gravity'
+  | 'portal'
+  | 'raygun'
+  | 'sheep'
+  | 'respect'
+  | 'pierre'
+  | 'invoke'
+  | 'kaiju'
 
 export type Effect = 'freeze' | 'burn' | 'poison' | 'chain' | 'confetti' | 'rainbow' | null
 
@@ -401,6 +410,31 @@ export const SECRETS: Secret[] = [
         },
         'sheep',
         'rgb(245,245,240)',
+      ),
+    ],
+  },
+  {
+    // Un kaïju original (pas le vrai Godzilla) : taper « godzilla ».
+    game: 'Godzilla',
+    words: ['godzilla'],
+    hint: 'Le roi des monstres, sorti de la mer en 1954.',
+    what: 'le nom du roi des monstres',
+    weapons: [
+      special(
+        {
+          id: 'kaiju',
+          name: 'Kaïju des neiges',
+          g: 'm',
+          kind: 'explode',
+          dmg: 400,
+          rate: 3200,
+          radius: 30,
+          blast: 340,
+          delay: 1200,
+          knock: 3000,
+        },
+        'kaiju',
+        'rgb(120,220,255)',
       ),
     ],
   },

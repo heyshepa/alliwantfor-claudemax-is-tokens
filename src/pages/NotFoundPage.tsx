@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { SANTAS } from '@/lib/peresNoel'
+import { findEgg } from '@/lib/eggs'
 import { cn } from '@/lib/utils'
 
 const ALIBIS = [
@@ -43,7 +44,10 @@ export function NotFoundPage() {
             <li key={src}>
               <button
                 type="button"
-                onClick={() => setPicked(i)}
+                onClick={() => {
+                  setPicked(i)
+                  if (i === culprit) findEgg('voleur')
+                }}
                 disabled={found}
                 aria-label={`Suspect numéro ${i + 1}`}
                 className={cn(

@@ -164,6 +164,7 @@
   --animate-shake: shake 0.45s var(--ease-in-out-cubic);
   --animate-pop: pop 0.5s var(--ease-back-out) both;
   --animate-sleigh: sleigh 8s linear forwards;
+  --animate-kaiju: kaiju 2.8s var(--ease-out-quint) both;
   --animate-peek-left: peek-left 3s var(--ease-out-quint) both;
   --animate-peek-right: peek-right 3s var(--ease-out-quint) both;
   --animate-peek-up: peek-up 3s var(--ease-out-quint) both;
@@ -297,6 +298,29 @@
     }
     75% {
       transform: rotate(12deg);
+    }
+  }
+  /* kaïju : surgit du bas, tremble en rugissant, redescend */
+  @keyframes kaiju {
+    0% {
+      transform: translate(-50%, 100%);
+    }
+    30% {
+      transform: translate(-50%, 8%);
+    }
+    40%,
+    60% {
+      transform: translate(-50%, 6%) rotate(-1.5deg);
+    }
+    50%,
+    70% {
+      transform: translate(-50%, 6%) rotate(1.5deg);
+    }
+    80% {
+      transform: translate(-50%, 8%);
+    }
+    100% {
+      transform: translate(-50%, 105%);
     }
   }
   @keyframes rise {
