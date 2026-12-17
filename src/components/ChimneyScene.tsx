@@ -104,6 +104,60 @@ function Smoke({ style }: { style: CSSProperties }) {
   )
 }
 
+/** Feu aux fesses (père Fouettard) : des flammes qui jaillissent de derrière ses hanches. */
+const FLAME_PATH = 'M50 0C58 22 80 34 82 60a32 32 0 0 1-64 0C20 40 44 30 50 0Z'
+const FLAMES = [
+  { x: 0, y: 34, s: 0.8, rot: -46, delay: 0 },
+  { x: 12, y: 14, s: 1, rot: -28, delay: 260 },
+  { x: 25, y: -2, s: 1.2, rot: -12, delay: 120 },
+  { x: 38, y: -10, s: 1.35, rot: 2, delay: 200 },
+  { x: 50, y: -2, s: 1.2, rot: 14, delay: 60 },
+  { x: 62, y: 14, s: 1, rot: 30, delay: 320 },
+  { x: 72, y: 34, s: 0.8, rot: 48, delay: 160 },
+]
+function Flame() {
+  return (
+    <svg viewBox="0 0 100 100" className="size-full overflow-visible">
+      <path d={FLAME_PATH} fill="oklch(0.55 0.22 30)" />
+      <path d={FLAME_PATH} fill="oklch(0.74 0.2 50)" transform="translate(18 28) scale(.64)" />
+      <path d={FLAME_PATH} fill="oklch(0.92 0.15 90)" transform="translate(32 52) scale(.36)" />
+    </svg>
+  )
+}
+function ButtFire() {
+  return (
+    <div aria-hidden="true" className="absolute inset-x-[-24%] top-[30%] h-[36%]">
+      <div className="absolute inset-[-5%] animate-flicker rounded-full bg-[radial-gradient(ellipse_at_50%_70%,oklch(0.85_0.19_60/.8),oklch(0.65_0.22_35/.35)_45%,transparent_70%)] blur-lg" />
+      {FLAMES.map((f, i) => (
+        <span
+          key={i}
+          className="absolute w-[34%] origin-bottom drop-shadow-[0_0_10px_oklch(0.8_0.2_55)]"
+          style={{
+            left: `${f.x}%`,
+            top: `${f.y}%`,
+            aspectRatio: '1 / 1.1',
+            transform: `rotate(${f.rot}deg) scale(${f.s})`,
+          }}
+        >
+          <span
+            className="block size-full origin-bottom animate-burn"
+            style={{ animationDelay: `${f.delay}ms` }}
+          >
+            <Flame />
+          </span>
+        </span>
+      ))}
+      {[0, 1, 2, 3, 4].map((i) => (
+        <span
+          key={'e' + i}
+          className="absolute top-[30%] size-[3%] animate-ember rounded-full bg-[oklch(0.92_0.15_85)] shadow-[0_0_6px_oklch(0.85_0.18_60)]"
+          style={{ left: `${20 + i * 15}%`, animationDelay: `${i * 230}ms` }}
+        />
+      ))}
+    </div>
+  )
+}
+
 // Couleur de raccord : la fin d'un acte et le début du suivant passent par ce même aplat,
 // pour que le moment où un acte se décroche et où le suivant s'accroche ne montre aucune
 // coupure (les deux scènes sont alors toutes deux à l'écran, l'une au-dessus de l'autre).
@@ -344,6 +398,7 @@ export function ChimneyScene() {
             }}
           >
             <Smoke style={{ left: '-30%', top: '18%', width: '70%', height: '60%' }} />
+            {hell && <ButtFire />}
             <img
               src={landedCharacter}
               alt={
