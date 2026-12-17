@@ -178,6 +178,7 @@ app.post(
       .prepare('INSERT INTO users(email, name, pass_hash, is_superadmin) VALUES (?, ?, ?, ?)')
       .run(email, name, hashPassword(password), first ? 1 : 0)
     createSession(res, Number(r.lastInsertRowid))
+    addStat('account_registered', 1, Number(r.lastInsertRowid))
     res
       .status(201)
       .json({ user: { id: Number(r.lastInsertRowid), name, email, is_superadmin: first } })
@@ -192,6 +193,7 @@ app.post(
     if (!u || !verifyPassword(String(req.body.password || ''), u.pass_hash))
       return bad(res, 'E-mail ou mot de passe incorrect.', 401)
     createSession(res, u.id)
+    addStat('account_login', 1, u.id)
     res.json({ user: { id: u.id, name: u.name, email: u.email, is_superadmin: !!u.is_superadmin } })
   }),
 )
@@ -228,11 +230,36 @@ app.get('/api/riddle-types', (_req, res) => {
 })
 
 // Statistiques publiques : uniquement des totaux, jamais de noms ni de secrets du tirage.
-const STAT_EVENTS = new Set([
+const CLIENT_STAT_EVENTS = new Set([
   'page_view',
+  'button_click',
+  'link_click',
+  'form_submit',
+  'field_change',
+  'choice_change',
+  'time_home',
+  'time_account',
+  'time_families',
+  'time_games',
+  'time_extras',
   'egg_found',
   'gift_click',
   'gift_open',
+  'envelope_open',
+  'slot_spin',
+  'hell_toggle',
+  'star_click',
+  'armory_open',
+  'weapon_pick',
+  'trinket_catch',
+  'sleigh_summon',
+  'advent_opened',
+  'bunny_summon',
+  'bunny_fire',
+  'credits_music',
+  'credits_sound',
+  'credits_pause',
+  'credits_fullscreen',
   'santa_shot',
   'santa_hit',
   'fouettard_shot',
@@ -240,18 +267,94 @@ const STAT_EVENTS = new Set([
   'pole_game',
   'pole_gift',
   'casino_hand',
+  'casino_chip',
+  'casino_hit',
+  'casino_stand',
+  'casino_double',
   'casino_win',
   'casino_push',
   'casino_loss',
   'bunny_kill',
   'advent_open',
 ])
+const SERVER_STAT_EVENTS = new Set([
+  'account_registered',
+  'account_login',
+  'family_created',
+  'family_joined',
+  'family_edited',
+  'family_deleted',
+  'member_removed',
+  'family_left',
+  'family_relaunched',
+  'profile_saved',
+  'riddle_saved',
+  'draw_launched',
+  'draw_reset',
+  'answer_submitted',
+  'gift_status_saved',
+  'calendar_downloaded',
+  'kindness_sent',
+  'reminder_sent',
+  'notifications_read',
+  'admin_action',
+])
+const STAT_EVENTS = new Set([...CLIENT_STAT_EVENTS, ...SERVER_STAT_EVENTS])
+const addStat = (key, count = 1, userId = null) => {
+  db.prepare(
+    'INSERT INTO site_activity(key, count) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET count = count + excluded.count',
+  ).run(key, count)
+  if (userId)
+    db.prepare(
+      'INSERT INTO site_user_activity(user_id, key, count) VALUES (?, ?, ?) ON CONFLICT(user_id, key) DO UPDATE SET count = count + excluded.count',
+    ).run(userId, key, count)
+}
+// Une action métier n'est comptée que si l'API l'a effectivement acceptée.
+const ACTION_ROUTES = [
+  ['POST', /^\/api\/families$/, 'family_created'],
+  ['POST', /^\/api\/invite\/[^/]+\/join$/, 'family_joined'],
+  ['PUT', /^\/api\/families\/\d+$/, 'family_edited'],
+  ['DELETE', /^\/api\/families\/\d+$/, 'family_deleted'],
+  ['DELETE', /^\/api\/families\/\d+\/members\/\d+$/, 'member_removed'],
+  ['POST', /^\/api\/families\/\d+\/leave$/, 'family_left'],
+  ['POST', /^\/api\/archives\/\d+\/relaunch$/, 'family_relaunched'],
+  ['PUT', /^\/api\/families\/\d+\/profile$/, 'profile_saved'],
+  ['PUT', /^\/api\/families\/\d+\/my-riddle$/, 'riddle_saved'],
+  ['POST', /^\/api\/families\/\d+\/draw$/, 'draw_launched'],
+  ['POST', /^\/api\/families\/\d+\/reset-draw$/, 'draw_reset'],
+  ['POST', /^\/api\/families\/\d+\/quest\/answer$/, 'answer_submitted'],
+  ['POST', /^\/api\/families\/\d+\/gift-ready$/, 'gift_status_saved'],
+  ['GET', /^\/api\/families\/\d+\/calendar\.ics$/, 'calendar_downloaded'],
+  ['POST', /^\/api\/families\/\d+\/kindness\/\d+$/, 'kindness_sent'],
+  ['POST', /^\/api\/families\/\d+\/remind$/, 'reminder_sent'],
+  ['POST', /^\/api\/notifications\/read$/, 'notifications_read'],
+]
+app.use((req, res, next) => {
+  res.on('finish', () => {
+    if (res.statusCode < 200 || res.statusCode >= 300) return
+    const action = ACTION_ROUTES.find(
+      ([method, path]) => method === req.method && path.test(req.path),
+    )
+    const key =
+      action?.[2] ||
+      (req.path.startsWith('/api/admin/') && req.method !== 'GET' ? 'admin_action' : null)
+    if (key === 'family_joined' && !res.locals.didJoin) return
+    if (key) addStat(key, 1, req.user?.id)
+  })
+  next()
+})
 app.get('/api/stats', (req, res) => {
   const one = (sql) => db.prepare(sql).get().n || 0
   const mine = (sql) => db.prepare(sql).get(req.user.id).n || 0
   const activity = Object.fromEntries([...STAT_EVENTS].map((key) => [key, 0]))
   for (const row of db.prepare('SELECT key, count FROM site_activity').all())
     if (STAT_EVENTS.has(row.key)) activity[row.key] = row.count
+  const myActivity = Object.fromEntries([...STAT_EVENTS].map((key) => [key, 0]))
+  if (req.user)
+    for (const row of db
+      .prepare('SELECT key, count FROM site_user_activity WHERE user_id = ?')
+      .all(req.user.id))
+      if (STAT_EVENTS.has(row.key)) myActivity[row.key] = row.count
   res.json({
     community: {
       users: one('SELECT COUNT(*) AS n FROM users'),
@@ -270,6 +373,7 @@ app.get('/api/stats', (req, res) => {
     activity,
     mine: req.user
       ? {
+          activity: myActivity,
           families: mine('SELECT COUNT(*) AS n FROM members WHERE user_id = ?'),
           organized: mine('SELECT COUNT(*) AS n FROM families WHERE admin_id = ?'),
           riddles: mine(
@@ -295,10 +399,12 @@ app.get('/api/stats', (req, res) => {
 })
 app.post('/api/stats/event', (req, res) => {
   const key = req.body?.key
-  if (!STAT_EVENTS.has(key)) return bad(res, 'Statistique inconnue.')
-  db.prepare(
-    'INSERT INTO site_activity(key, count) VALUES (?, 1) ON CONFLICT(key) DO UPDATE SET count = count + 1',
-  ).run(key)
+  if (!CLIENT_STAT_EVENTS.has(key)) return bad(res, 'Statistique inconnue.')
+  const time = key.startsWith('time_')
+  const amount = time ? Number(req.body?.amount) : 1
+  if (!Number.isInteger(amount) || amount < 1 || amount > (time ? 30 : 1))
+    return bad(res, 'Valeur de statistique invalide.')
+  addStat(key, amount, req.user?.id)
   res.json({ ok: true })
 })
 
@@ -383,6 +489,7 @@ app.post(
       .get(fam.id, req.user.id)
     if (!exists) {
       db.prepare('INSERT INTO members(family_id, user_id) VALUES (?, ?)').run(fam.id, req.user.id)
+      res.locals.didJoin = true
       notify(fam.admin_id, `👋 ${req.user.name} a rejoint « ${fam.name} ».`, `/familles/${fam.id}`)
     }
     res.json({ id: fam.id })

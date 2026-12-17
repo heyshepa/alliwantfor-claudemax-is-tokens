@@ -17,7 +17,7 @@ import { cn } from '@/lib/utils'
 import { SantaOfTheDay } from '@/components/SantaOfTheDay'
 import { EggCounter } from '@/components/EggCounter'
 import { SiteStats } from '@/components/SiteStats'
-import { trackStat } from '@/lib/stats'
+import { timeCategory, trackStat } from '@/lib/stats'
 
 export function Layout() {
   return (
@@ -43,6 +43,66 @@ function Shell() {
     countedPath.current = pathname
     trackStat('page_view')
   }, [pathname])
+  useEffect(() => {
+    const category = timeCategory(pathname)
+    let since = document.hidden ? 0 : performance.now()
+    const flush = (beacon = false) => {
+      if (!since) return
+      const now = performance.now()
+      const seconds = Math.min(30, Math.floor((now - since) / 1000))
+      if (seconds > 0) trackStat(category, seconds, beacon)
+      since = seconds === 30 ? now : since + seconds * 1000
+    }
+    const onVisibility = () => {
+      if (document.hidden) {
+        flush(true)
+        since = 0
+      } else since = performance.now()
+    }
+    const onPageHide = () => {
+      flush(true)
+      since = 0
+    }
+    const onPageShow = () => {
+      if (!document.hidden) since = performance.now()
+    }
+    const interval = window.setInterval(() => flush(), 10000)
+    document.addEventListener('visibilitychange', onVisibility)
+    window.addEventListener('pagehide', onPageHide)
+    window.addEventListener('pageshow', onPageShow)
+    return () => {
+      flush()
+      window.clearInterval(interval)
+      document.removeEventListener('visibilitychange', onVisibility)
+      window.removeEventListener('pagehide', onPageHide)
+      window.removeEventListener('pageshow', onPageShow)
+    }
+  }, [pathname])
+  useEffect(() => {
+    const onClick = (event: MouseEvent) => {
+      const target = event.target
+      if (!(target instanceof Element)) return
+      const control = target.closest('button, a[href], [role="button"]')
+      if (!control || control.matches(':disabled, [aria-disabled="true"]')) return
+      trackStat(control.matches('a[href]') ? 'link_click' : 'button_click')
+    }
+    const onSubmit = () => trackStat('form_submit')
+    const onChange = (event: Event) => {
+      const target = event.target
+      if (!(target instanceof HTMLElement)) return
+      if (target.matches('input[type="checkbox"], input[type="radio"], select'))
+        trackStat('choice_change')
+      else if (target.matches('input, textarea')) trackStat('field_change')
+    }
+    document.addEventListener('click', onClick, true)
+    document.addEventListener('submit', onSubmit, true)
+    document.addEventListener('change', onChange, true)
+    return () => {
+      document.removeEventListener('click', onClick, true)
+      document.removeEventListener('submit', onSubmit, true)
+      document.removeEventListener('change', onChange, true)
+    }
+  }, [])
   return (
     <div
       className="relative flex min-h-svh flex-col bg-christmas-night text-christmas-snow"
@@ -99,6 +159,7 @@ function Header({ showGift }: { showGift: boolean }) {
 
   // 7 clics rapides sur l'étoile : le bureau secret des lutins
   const onStar = () => {
+    trackStat('star_click')
     const now = Date.now()
     clicks.current = [...clicks.current.filter((t) => now - t < 3000), now]
     if (clicks.current.length >= 7) {

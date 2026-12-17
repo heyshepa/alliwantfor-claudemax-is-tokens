@@ -3,6 +3,7 @@ import { Link, Navigate } from 'react-router'
 import { useAuth, PageLoader } from '@/components/AuthProvider'
 import { Envelope } from '@/components/Envelope'
 import { ChimneyScene } from '@/components/ChimneyScene'
+import { trackStat } from '@/lib/stats'
 
 const STEPS = [
   [
@@ -27,7 +28,10 @@ function EnvelopeDemo() {
     <div className="animate-rise [animation-delay:150ms]">
       <button
         type="button"
-        onClick={() => setOpen((o) => !o)}
+        onClick={() => {
+          if (!open) trackStat('envelope_open')
+          setOpen((o) => !o)
+        }}
         aria-pressed={open}
         aria-label={open ? 'Refermer l’enveloppe d’exemple' : 'Ouvrir l’enveloppe d’exemple'}
         className="block w-full cursor-pointer rounded-3xl pt-28 outline-none focus-visible:ring-2 focus-visible:ring-christmas-gold md:pt-40"
