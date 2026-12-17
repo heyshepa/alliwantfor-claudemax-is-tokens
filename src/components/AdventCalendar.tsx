@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { X } from 'lucide-react'
 import { SANTAS } from '@/lib/peresNoel'
 import { findEgg } from '@/lib/eggs'
+import { trackStat } from '@/lib/stats'
 import { cn } from '@/lib/utils'
 
 // Calendrier de l'Avent caché (taper « avent ») : 24 cases, chacune cache un des pères Noël de
@@ -62,6 +63,7 @@ export function AdventCalendar({ onClose }: { onClose: () => void }) {
       return
     }
     const next = opened.includes(n) ? opened : [...opened, n]
+    if (!opened.includes(n)) trackStat('advent_open')
     setOpened(next)
     localStorage.setItem(KEY, JSON.stringify(next))
   }

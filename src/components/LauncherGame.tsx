@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { useHellMode } from '@/lib/hellMode'
 import { findEgg } from '@/lib/eggs'
+import { trackStat } from '@/lib/stats'
 
 const TARGET = { left: 370, right: 530, y: 210 }
 const GRAVITY = 500
@@ -138,6 +139,7 @@ export function LauncherGame({ onClose }: { onClose: () => void }) {
       trail: [],
     }
     setShots((count) => count + 1)
+    trackStat(hell ? 'fouettard_shot' : 'santa_shot')
     setPhase('flying')
     setFlight(current)
 
@@ -145,6 +147,7 @@ export function LauncherGame({ onClose }: { onClose: () => void }) {
       setFlight(finalFlight)
       setPhase(result)
       if (result === 'hit') {
+        trackStat(hell ? 'fouettard_hit' : 'santa_hit')
         const nextScore = hell ? score + 1 : streak + 1
         if (hell) setScore(nextScore)
         else setStreak(nextScore)

@@ -1,6 +1,7 @@
 // Compteur d'easter eggs (« chaussettes cachées ») : chaque clin d'œil trouvé est noté une fois.
 // Gardé en localStorage : c'est une préférence d'affichage, pas une donnée métier.
 import { useSyncExternalStore } from 'react'
+import { trackStat } from '@/lib/stats'
 
 export const EGGS = [
   {
@@ -81,6 +82,7 @@ export function findEgg(id: EggId) {
   if (found.includes(id)) return
   found = [...found, id]
   localStorage.setItem(KEY, JSON.stringify(found))
+  trackStat('egg_found')
   listeners.forEach((l) => l())
   window.dispatchEvent(new CustomEvent('santa:egg', { detail: id }))
 }
