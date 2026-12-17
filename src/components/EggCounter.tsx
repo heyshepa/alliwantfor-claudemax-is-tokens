@@ -37,7 +37,7 @@ type Rarity = 'commun' | 'rare' | 'légendaire'
 type Group = 'Au clavier' | 'À la souris' | 'Dans l’appli' | 'Dans la neige' | 'La chasse'
 
 /** Habillage de chaque succès : icône, famille et rareté. */
-const META: Record<EggId, { icon: Icon; group: Group; rarity: Rarity }> = {
+const META: Partial<Record<EggId, { icon: Icon; group: Group; rarity: Rarity }>> = {
   konami: { icon: Gamepad2, group: 'Au clavier', rarity: 'rare' },
   hohoho: { icon: Sparkles, group: 'Au clavier', rarity: 'commun' },
   avent: { icon: CalendarDays, group: 'Au clavier', rarity: 'commun' },
@@ -64,6 +64,13 @@ const META: Record<EggId, { icon: Icon; group: Group; rarity: Rarity }> = {
   kaiju: { icon: Zap, group: 'La chasse', rarity: 'légendaire' },
   chien: { icon: Dog, group: 'La chasse', rarity: 'légendaire' },
 }
+/** Un easter egg ajouté sans badge ne doit jamais faire planter la page : badge par défaut. */
+const DEFAULT_META = {
+  icon: Gift as Icon,
+  group: 'À la souris' as Group,
+  rarity: 'commun' as Rarity,
+}
+const metaOf = (id: string) => META[id as EggId] ?? DEFAULT_META
 const GROUPS: Group[] = ['Au clavier', 'À la souris', 'Dans l’appli', 'Dans la neige', 'La chasse']
 
 /** Couleurs par rareté : vert sapin, rouge, or. */
@@ -93,7 +100,7 @@ const RANKS = [
 const rankOf = (r: number) => RANKS.filter((x) => r >= x.at).at(-1)!.name
 
 function Badge({ id, ok, size = 'md' }: { id: EggId; ok: boolean; size?: 'md' | 'lg' }) {
-  const m = META[id]
+  const m = metaOf(id)
   const I = ok ? m.icon : Lock
   return (
     <span
@@ -155,7 +162,7 @@ export function EggCounter() {
   useEffect(() => {
     const on = (e: Event) => {
       const id = (e as CustomEvent<EggId>).detail
-      if (!META[id]) return
+      if (!EGGS.some((x) => x.id === id)) return
       setPop((p) => p + 1)
       // le message de l'easter egg lui-même passe d'abord
       window.clearTimeout(hideTimer.current)
@@ -262,7 +269,7 @@ export function EggCounter() {
 
             <div className="overflow-auto p-3 sm:p-4">
               {GROUPS.map((g) => {
-                const list = EGGS.filter((x) => META[x.id].group === g)
+                const list = EGGS.filter((x) => metaOf(x.id).group === g)
                 const n = list.filter((x) => found.includes(x.id)).length
                 return (
                   <section key={g} className="mb-4 last:mb-0">
@@ -275,7 +282,7 @@ export function EggCounter() {
                     <ul className="grid gap-2 sm:grid-cols-2">
                       {list.map((x) => {
                         const ok = found.includes(x.id)
-                        const m = META[x.id]
+                        const m = metaOf(x.id)
                         return (
                           <li
                             key={x.id}
