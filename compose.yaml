@@ -21,6 +21,8 @@ services:
     environment:
       # Cache npm dans le projet (ignoré par Git) : `npm install` reste rapide entre deux `up`.
       npm_config_cache: /app/.npm-cache
+      # Isole le cache Vite du serveur Docker de celui d'un Vite lancé sur l'hôte.
+      VITE_CACHE_DIR: node_modules/.vite-docker
     # Lance l'API (port 3001, joignable via le proxy Vite) et le serveur Vite.
     command: sh -c "npm install && (npm run dev:api & npm run dev)"
     init: true
