@@ -1,7 +1,11 @@
 import { useEffect, useRef, useState, type ComponentType, type SVGProps } from 'react'
 import {
   CalendarDays,
+  Cigarette,
   Clapperboard,
+  Coffee,
+  Cookie,
+  Croissant,
   Crosshair,
   Dices,
   Dog,
@@ -55,6 +59,10 @@ const META: Record<EggId, { icon: Icon; group: Group; rarity: Rarity }> = {
   'arme-secrete': { icon: KeyRound, group: 'La chasse', rarity: 'rare' },
   kaiju: { icon: Zap, group: 'La chasse', rarity: 'légendaire' },
   chien: { icon: Dog, group: 'La chasse', rarity: 'légendaire' },
+  'objet-clope': { icon: Cigarette, group: 'À la souris', rarity: 'commun' },
+  'objet-croissant': { icon: Croissant, group: 'À la souris', rarity: 'commun' },
+  'objet-cafe': { icon: Coffee, group: 'À la souris', rarity: 'commun' },
+  'objet-crepe': { icon: Cookie, group: 'À la souris', rarity: 'commun' },
 }
 const GROUPS: Group[] = ['Au clavier', 'À la souris', 'Dans l’appli', 'La chasse']
 
