@@ -28,6 +28,7 @@ export type Sound =
   | 'lance-pierre'
   | 'respect'
   | 'erreur'
+  | 'souffle-kaiju'
 
 /** Écart minimal entre deux lectures du même son (rafales, lance-flammes), ms. */
 const GAP: Partial<Record<Sound, number>> = {
@@ -37,6 +38,7 @@ const GAP: Partial<Record<Sound, number>> = {
   explosion: 120,
   'explosion-petite': 90,
   'lance-pierre': 3600, // la phrase entière, sans se couper
+  'souffle-kaiju': 6000, // un seul souffle à la fois
   erreur: 1500, // erreurs du formulaire de connexion : pas d'empilement si on clique vite
 }
 
@@ -66,7 +68,7 @@ export function preloadWeapon(w: Weapon | null) {
 }
 
 /** Sons joués à fond (volume maximal du navigateur), et non au volume réduit des autres. */
-const LOUD: Partial<Record<Sound, true>> = { respect: true }
+const LOUD: Partial<Record<Sound, true>> = { respect: true, 'souffle-kaiju': true }
 
 export function play(s: Sound, volume = 1) {
   if (muted || typeof Audio === 'undefined') return
@@ -114,7 +116,7 @@ export function shotSound(w: Weapon): Sound | null {
     case 'invoke':
       return 'roquettes'
     case 'kaiju':
-      return 'bfg'
+      return null // il rugit (bfg) quand il commence à cracher, pas au clic
   }
   switch (w.base.id) {
     case 'pistolet':
