@@ -9,6 +9,17 @@ export const EGGS = [
     hint: 'Un vieux code de jeu vidéo, avec les flèches.',
   },
   { id: 'hohoho', name: 'Le traîneau', hint: 'Le rire du père Noël, tapé au clavier.' },
+  { id: 'cadeau', name: 'Le cadeau fugitif', hint: 'Attrape le cadeau dans la navbar.' },
+  {
+    id: 'lance-noel',
+    name: 'Père Noël tireur d’élite',
+    hint: 'Envoie le Père Noël cinq fois de suite dans la cheminée.',
+  },
+  {
+    id: 'lance-fouettard',
+    name: 'Père Fouettard tireur d’élite',
+    hint: 'Marque cinq points au lancer du Père Fouettard.',
+  },
   {
     id: 'pole-nord',
     name: 'Le Pôle Nord secret',

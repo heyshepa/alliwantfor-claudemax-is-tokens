@@ -1,6 +1,7 @@
 import { useEffect, useState, type RefObject } from 'react'
 import { useToast } from '@/components/Toaster'
 import { cn } from '@/lib/utils'
+import { findEgg } from '@/lib/eggs'
 import { LauncherGame } from '@/components/LauncherGame'
 
 const POSITIONS = [
@@ -129,6 +130,7 @@ export function ChaseGift({ containerRef }: { containerRef: RefObject<HTMLElemen
           opened ? 'Jouer au lancer du père Noël' : `Attraper le cadeau, essai ${attempts + 1}`
         }
         onClick={() => {
+          findEgg('cadeau')
           if (opened) {
             setGameOpen(true)
             return

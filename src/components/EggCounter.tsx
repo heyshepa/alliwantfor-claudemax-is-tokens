@@ -4,7 +4,7 @@ import { useToast } from '@/components/Toaster'
 import { EGGS, useEggs } from '@/lib/eggs'
 import { cn } from '@/lib/utils'
 
-/** Petite chaussette dans le pied de page : « 3 / 18 easter eggs », et la liste au clic. */
+/** Petite chaussette dans le pied de page : compteur et liste des easter eggs. */
 export function EggCounter() {
   const found = useEggs()
   const toast = useToast()

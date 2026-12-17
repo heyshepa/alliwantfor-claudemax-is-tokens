@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { useHellMode } from '@/lib/hellMode'
+import { findEgg } from '@/lib/eggs'
 
 const TARGET = { left: 370, right: 530, y: 210 }
 const GRAVITY = 500
@@ -147,6 +148,7 @@ export function LauncherGame({ onClose }: { onClose: () => void }) {
         const nextScore = hell ? score + 1 : streak + 1
         if (hell) setScore(nextScore)
         else setStreak(nextScore)
+        if (nextScore >= 5) findEgg(hell ? 'lance-fouettard' : 'lance-noel')
         if (nextScore > record) {
           setRecord(nextScore)
           localStorage.setItem(recordKey, String(nextScore))
