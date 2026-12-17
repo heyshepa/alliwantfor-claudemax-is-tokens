@@ -34,7 +34,7 @@ export type Base = {
 }
 
 /** comportement à part des armes spéciales */
-export type Special = 'holy' | 'bfg' | 'gravity' | 'portal' | 'raygun' | 'sheep'
+export type Special = 'holy' | 'bfg' | 'gravity' | 'portal' | 'raygun' | 'sheep' | 'respect'
 
 export type Effect = 'freeze' | 'burn' | 'poison' | 'chain' | 'confetti' | 'rainbow' | null
 
@@ -376,12 +376,31 @@ export const SECRETS: Secret[] = [
     ],
   },
   {
-    // Code de la formation : taper « uha 4.0 » (ou « uha40 »). Armes spéciales à venir.
+    // Code de la formation : taper « uha 4.0 » (ou « uha40 »).
     game: 'UHA 4.0',
     words: ['uha40'],
     hint: 'La formation de l’Université de Haute-Alsace où ce site est né.',
     what: 'le nom de la formation',
-    weapons: [],
+    weapons: [
+      // À chaque lancer, « Il est où le respect ? » s'affiche au-dessus de la cible.
+      special(
+        {
+          id: 'bajram',
+          name: 'Lance-Bajram',
+          g: 'm',
+          kind: 'explode',
+          dmg: 230,
+          rate: 1100,
+          radius: 18,
+          blast: 190,
+          delay: 700,
+          arc: true,
+          knock: 2000,
+        },
+        'respect',
+        'rgb(255,200,60)',
+      ),
+    ],
   },
 ]
 

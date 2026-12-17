@@ -650,6 +650,19 @@ export function Bunny() {
     panicUntil.current = performance.now() + PANIC_MS
     const snd = shotSound(w)
     if (snd) play(snd)
+    if (w.special === 'respect') {
+      // Lance-Bajram : la phrase culte s'affiche au-dessus de la cible
+      const margin = Math.min(W / 2, 230)
+      fx.current.push({
+        k: 'text',
+        x: clamp(x, margin, W - margin),
+        y: clamp(y - 70, 60, H - 20),
+        text: 'Il est où le respect ?',
+        life: 2.4,
+        max: 2.4,
+        color: 'rgb(255,200,60)',
+      })
+    }
     const color =
       w.effect === 'rainbow' ? `hsl(${(performance.now() / 4) % 360} 100% 65%)` : w.color
     if (w.special === 'portal') {

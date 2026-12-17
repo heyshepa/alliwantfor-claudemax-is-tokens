@@ -59,6 +59,16 @@ export function WeaponGlyph({ kind, className }: { kind: Special; className?: st
           <path d="M16 8v9M18.5 7v11M21 8.5v8" stroke="rgb(120,255,80)" strokeWidth="1.6" />
         </>
       )}
+      {kind === 'respect' && (
+        <>
+          <path
+            d="M3 5.5A2.5 2.5 0 0 1 5.5 3h13A2.5 2.5 0 0 1 21 5.5v8a2.5 2.5 0 0 1-2.5 2.5H11l-5 4.5V16h-.5A2.5 2.5 0 0 1 3 13.5z"
+            fill="rgb(255,200,60)"
+          />
+          <path d="M12 6v5" stroke="rgb(60,30,10)" strokeWidth="2.2" strokeLinecap="round" />
+          <circle cx="12" cy="13.6" r="1.3" fill="rgb(60,30,10)" />
+        </>
+      )}
       {kind === 'sheep' && (
         <>
           <circle cx="9" cy="12" r="4.5" fill="rgb(245,245,240)" />
