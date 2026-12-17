@@ -19,6 +19,7 @@ import {
 import { useMuted } from '@/lib/sounds'
 import { cn } from '@/lib/utils'
 import { findEgg } from '@/lib/eggs'
+import { trackStat } from '@/lib/stats'
 
 // Le casino des Enfers (chaussette cachée du mode enfer, on y entre par le petit diable de
 // HellDealer). Vue depuis la place du joueur, en calques : le décor, le croupier, puis la table
@@ -121,6 +122,12 @@ function end(game: Game): Game & { payout: number } {
   return { ...game, phase: 'done', ...settle(game.player, game.dealer, game.stake) }
 }
 
+function trackOutcome(outcome?: Outcome) {
+  if (outcome === 'blackjack' || outcome === 'win') trackStat('casino_win')
+  else if (outcome === 'push') trackStat('casino_push')
+  else if (outcome === 'lose' || outcome === 'bust') trackStat('casino_loss')
+}
+
 const money = (n: number) => `${n.toLocaleString('fr-FR')} $`
 
 export function BlackjackPage() {
@@ -148,6 +155,7 @@ export function BlackjackPage() {
 
   const finish = (game: Game) => {
     const done = end(game)
+    trackOutcome(done.outcome)
     setG(done)
     if (done.payout) setBank((b) => b + done.payout)
   }
@@ -161,6 +169,7 @@ export function BlackjackPage() {
         setG({ ...g, shoe, dealer: [...g.dealer, card] })
       } else {
         const done = end(g)
+        trackOutcome(done.outcome)
         setG(done)
         if (done.payout) setBank((b) => b + done.payout)
       }
@@ -172,6 +181,7 @@ export function BlackjackPage() {
 
   const deal = () => {
     if (!canDeal) return
+    trackStat('casino_hand')
     const source = g.shoe.length < RESHUFFLE_AT ? newShoe() : g.shoe
     const [c, shoe] = take(source, 4)
     const next: Game = {

@@ -87,6 +87,11 @@ CREATE TABLE IF NOT EXISTS notifications (
   is_read INTEGER NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+-- Compteurs anonymes des mini-jeux et découvertes, sans données personnelles.
+CREATE TABLE IF NOT EXISTS site_activity (
+  key TEXT PRIMARY KEY,
+  count INTEGER NOT NULL DEFAULT 0
+);
 -- Membre détesté par plus de la moitié de la famille : écarté du tirage, il reçoit une fausse
 -- énigme sans solution. NE QUITTE JAMAIS LE SERVEUR (le navigateur ne voit qu'une énigme normale).
 CREATE TABLE IF NOT EXISTS decoys (
