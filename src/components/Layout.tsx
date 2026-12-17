@@ -7,6 +7,7 @@ import { Snow } from '@/components/Snow'
 import { EasterEggs } from '@/components/EasterEggs'
 import { LogoWord } from '@/components/LogoWord'
 import { HellText } from '@/components/HellText'
+import { HellTransition } from '@/components/HellTransition'
 import { useHellMode } from '@/lib/hellMode'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
@@ -37,6 +38,7 @@ function Shell() {
       <Snow />
       <EasterEggs />
       <HellText />
+      <HellTransition />
       <Header />
       <main className="relative z-10 mx-auto w-full max-w-5xl flex-1 px-4 pt-6 pb-20 sm:px-6">
         <Outlet />

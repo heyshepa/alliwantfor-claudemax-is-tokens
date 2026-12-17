@@ -2,7 +2,7 @@
 // lettres dans l'ordre « Satan » fait basculer tout le site en mode enfer ; revenir à « Santa »
 // rallume Noël. Au clavier : Tab jusqu'à une lettre, puis flèches gauche / droite.
 import { useRef, useState } from 'react'
-import { setHellMode, useHellMode } from '@/lib/hellMode'
+import { switchHellMode, useHellMode } from '@/lib/hellMode'
 import { useToast } from '@/components/Toaster'
 import { cn } from '@/lib/utils'
 
@@ -23,11 +23,13 @@ export function LogoWord() {
     setOrder(next)
     const w = word(next)
     if (w === 'Satan' && !hell) {
-      setHellMode(true)
-      toast('Super Secret Satan. Bienvenue en enfer : ici, même les lutins brûlent.')
+      switchHellMode(true, () =>
+        toast('Super Secret Satan. Bienvenue en enfer : ici, même les lutins brûlent.'),
+      )
     } else if (w === 'Santa' && hell) {
-      setHellMode(false)
-      toast('Ouf, Noël est revenu. Les pères Noël ont retrouvé leur auréole.')
+      switchHellMode(false, () =>
+        toast('Ouf, Noël est revenu. Les pères Noël ont retrouvé leur auréole.'),
+      )
     }
   }
 
