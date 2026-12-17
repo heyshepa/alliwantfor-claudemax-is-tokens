@@ -151,3 +151,38 @@ export function useMuted() {
     () => muted,
   )
 }
+
+// « Ding » de Noël synthétisé (Web Audio, pas de fichier) : deux coups de clochette, si puis mi.
+let dingContext: AudioContext | null = null
+const BELL_STRIKES = [
+  { delaySeconds: 0, frequencyHz: 987.77 }, // si 5
+  { delaySeconds: 0.13, frequencyHz: 1318.51 }, // mi 6
+]
+// Harmoniques d'une cloche : la fondamentale et deux partiels plus aigus, plus faibles.
+const BELL_PARTIALS = [
+  { ratio: 1, loudness: 0.22 },
+  { ratio: 2.76, loudness: 0.07 },
+  { ratio: 5.4, loudness: 0.03 },
+]
+
+export function playDing() {
+  if (muted || typeof AudioContext === 'undefined') return
+  dingContext ??= new AudioContext()
+  const startTime = dingContext.currentTime + 0.01
+  for (const strike of BELL_STRIKES) {
+    for (const partial of BELL_PARTIALS) {
+      const oscillator = dingContext.createOscillator()
+      const envelope = dingContext.createGain()
+      const strikeTime = startTime + strike.delaySeconds
+      const ringDurationSeconds = 1.4 / partial.ratio + 0.3
+      oscillator.type = 'sine'
+      oscillator.frequency.value = strike.frequencyHz * partial.ratio
+      envelope.gain.setValueAtTime(0, strikeTime)
+      envelope.gain.linearRampToValueAtTime(partial.loudness, strikeTime + 0.004)
+      envelope.gain.exponentialRampToValueAtTime(0.0001, strikeTime + ringDurationSeconds)
+      oscillator.connect(envelope).connect(dingContext.destination)
+      oscillator.start(strikeTime)
+      oscillator.stop(strikeTime + ringDurationSeconds + 0.05)
+    }
+  }
+}
