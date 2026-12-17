@@ -18,31 +18,27 @@ export function FamiliesPage() {
 
   return (
     <div className="animate-rise">
-      <h1 className="mb-8 retro-title text-5xl font-black sm:text-6xl">Mes familles</h1>
+      <h1 className="mb-3 retro-title text-4xl font-black sm:text-5xl">Mes familles</h1>
 
       {data.families.length ? (
-        <ul className="mb-14 grid gap-4 sm:grid-cols-2">
-          {data.families.map((f, i) => (
-            <li
-              key={f.id}
-              className={cn(i === 0 && data.families.length % 2 === 1 && 'sm:col-span-2')}
-            >
-              <FamilyTile f={f} big={i === 0 && data.families.length % 2 === 1} />
+        <ul className="mb-5 grid gap-3 sm:grid-cols-2">
+          {data.families.map((f) => (
+            <li key={f.id}>
+              <FamilyTile f={f} />
             </li>
           ))}
         </ul>
       ) : (
-        <Card className="mb-14">
-          <Empty icon={TreePine} title="Aucune famille pour l’instant">
-            Crée la tienne juste en dessous, ou demande le code d’invitation à la personne qui
-            organise.
+        <Card className="mb-5">
+          <Empty icon={TreePine} title="Aucune famille">
+            Crée une famille ou utilise un code d’invitation.
           </Empty>
         </Card>
       )}
 
-      <div className="grid gap-6 md:grid-cols-[1.25fr_1fr]">
+      <div className="grid gap-3 md:grid-cols-[1.25fr_1fr]">
         <CreateFamily />
-        <div className="grid content-start gap-6">
+        <div className="grid content-start gap-3">
           <JoinByCode />
           {data.archives.length > 0 && <Archives archives={data.archives} onDone={load} />}
         </div>
@@ -51,17 +47,17 @@ export function FamiliesPage() {
   )
 }
 
-function FamilyTile({ f, big }: { f: FamilySummary; big: boolean }) {
+function FamilyTile({ f }: { f: FamilySummary }) {
   const cd = countdownLabel(f.event_date)
   return (
     <Link
       to={`/familles/${f.id}`}
-      className="group flex h-full flex-col gap-4 retro-card p-6 outline-none hover:translate-x-1 hover:translate-y-1 hover:shadow-[3px_3px_0_var(--color-christmas-gold)] focus-visible:outline-4 focus-visible:outline-christmas-gold"
+      className="group flex h-full flex-col gap-2 retro-card p-3 outline-none hover:translate-x-1 hover:translate-y-1 hover:shadow-[3px_3px_0_var(--color-christmas-gold)] focus-visible:outline-4 focus-visible:outline-christmas-gold"
     >
       <div className="flex items-center gap-2 text-[13px] font-semibold">
         <span
           className={cn(
-            'rounded-full px-2.5 py-1',
+            'rounded-none px-2 py-0.5',
             f.status === 'drawn'
               ? 'bg-christmas-green/12 text-christmas-green'
               : 'bg-christmas-red/10 text-christmas-red',
@@ -70,15 +66,13 @@ function FamilyTile({ f, big }: { f: FamilySummary; big: boolean }) {
           {f.status === 'drawn' ? 'Tirage fait' : 'Inscriptions ouvertes'}
         </span>
         {f.is_admin && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-christmas-gold/25 px-2.5 py-1 text-ink">
+          <span className="inline-flex items-center gap-1 rounded-none bg-christmas-gold/25 px-2 py-0.5 text-ink">
             <Crown className="size-3.5" strokeWidth={2.6} /> Admin
           </span>
         )}
       </div>
       <div className="flex-1">
-        <h2 className={cn('font-display font-bold tracking-tight', big ? 'text-4xl' : 'text-2xl')}>
-          {f.name}
-        </h2>
+        <h2 className="font-display text-2xl font-bold">{f.name}</h2>
         <p className="mt-1 text-ink-soft">
           {f.event_label} · {frDate(f.event_date)}
         </p>
@@ -118,7 +112,7 @@ function CreateFamily() {
     setError('')
     try {
       const r = await api<{ id: number }>('POST', '/api/families', form)
-      toast(`« ${form.name} » est créée. Partage le lien d’invitation.`)
+      toast('Famille créée.')
       navigate(`/familles/${r.id}`)
     } catch (err) {
       setError((err as Error).message)
@@ -130,8 +124,7 @@ function CreateFamily() {
   return (
     <Card>
       <h2 className="font-display text-2xl font-bold tracking-tight">Créer une famille</h2>
-      <p className="mt-1 mb-6 text-ink-soft">Tu en deviens l’administrateur.</p>
-      <form onSubmit={submit} className="grid gap-4">
+      <form onSubmit={submit} className="mt-2 grid gap-2">
         <Label label="Nom de la famille">
           <input
             className="field"
@@ -150,7 +143,7 @@ function CreateFamily() {
             onChange={set('event_label')}
           />
         </Label>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-2 sm:grid-cols-2">
           <Label label="Date">
             <input
               className="field"
@@ -172,7 +165,7 @@ function CreateFamily() {
           </Label>
         </div>
         <ErrorText>{error}</ErrorText>
-        <Btn size="lg" loading={busy} className="mt-1">
+        <Btn size="lg" loading={busy}>
           Créer la famille
         </Btn>
       </form>
@@ -184,10 +177,10 @@ function JoinByCode() {
   const navigate = useNavigate()
   const [code, setCode] = useState('')
   return (
-    <section className="card-night p-6">
+    <section className="card-night p-3">
       <h2 className="font-display text-2xl font-bold tracking-tight">Rejoindre avec un code</h2>
       <form
-        className="mt-4 flex gap-2"
+        className="mt-2 flex gap-2"
         onSubmit={(e) => {
           e.preventDefault()
           navigate(`/rejoindre/${encodeURIComponent(code.trim().toUpperCase())}`)
@@ -218,7 +211,7 @@ function Archives({ archives, onDone }: { archives: Archive[]; onDone: () => voi
       const r = await api<{ id: number }>('POST', `/api/archives/${a.id}/relaunch`, {
         event_date: dates[a.id],
       })
-      toast(`« ${a.name} » repart pour un tour : ${a.member_count} membres réinscrits.`)
+      toast('Famille relancée.')
       onDone()
       navigate(`/familles/${r.id}`)
     } catch (err) {
@@ -228,21 +221,18 @@ function Archives({ archives, onDone }: { archives: Archive[]; onDone: () => voi
     }
   }
   return (
-    <section className="card-night p-6">
+    <section className="card-night p-3">
       <h2 className="flex items-center gap-2 font-display text-2xl font-bold tracking-tight">
         <History className="size-5 text-christmas-gold" strokeWidth={2.4} /> Vos fêtes passées
       </h2>
-      <p className="mt-1 text-sm text-moon">
-        La famille a fondu après la fête, mais on se souvient de qui était là.
-      </p>
-      <ul className="mt-4 grid gap-3">
+      <ul className="mt-2 grid gap-2">
         {archives.map((a) => (
-          <li key={a.id} className="rounded-2xl bg-white/6 p-3.5">
+          <li key={a.id} className="rounded-none border border-christmas-gold/50 bg-white/6 p-2">
             <p className="font-semibold">{a.name}</p>
             <p className="text-sm text-moon">
               {frDate(a.event_date)} · {a.member_count} membres
             </p>
-            <div className="mt-3 flex gap-2">
+            <div className="mt-1 flex gap-2">
               <input
                 type="date"
                 className="h-10 field flex-1 border-white/15 bg-white/8 py-0 text-white [color-scheme:dark]"

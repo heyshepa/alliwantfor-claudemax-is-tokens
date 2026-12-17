@@ -65,7 +65,7 @@ export function RiddleEditorPage() {
         ? Object.fromEntries([1, 2, 3, 4, 5].map((i) => [`clue${i}`, t.clues![i - 1] ?? '']))
         : {}),
     }))
-    toast(`Trame « ${t.name} » appliquée : personnalise-la et ajoute ta réponse.`)
+    toast(`Modèle « ${t.name} » appliqué.`)
   }
 
   const preview = useMemo<RiddlePublic>(() => {
@@ -102,8 +102,8 @@ export function RiddleEditorPage() {
   if (fam.family.status !== 'open')
     return (
       <Card className="mx-auto max-w-lg">
-        <p className="font-display text-2xl font-bold">Le tirage a déjà eu lieu</p>
-        <p className="mt-2 text-ink-soft">Ton énigme ne peut plus être modifiée.</p>
+        <p className="font-mono text-xl font-black uppercase">Tirage effectué</p>
+        <p className="mt-1 text-ink-soft">Énigme verrouillée.</p>
         <Link to={`/familles/${id}`} className="mt-4 inline-block font-semibold text-christmas-red">
           Retour à la famille
         </Link>
@@ -117,7 +117,7 @@ export function RiddleEditorPage() {
     setError('')
     try {
       await api('PUT', `/api/families/${id}/my-riddle`, { ...form, type })
-      toast('Énigme enregistrée. Elle attendra le tirage, bien au chaud.')
+      toast('Énigme enregistrée.')
       navigate(`/familles/${id}`)
     } catch (err) {
       setError((err as Error).message)
@@ -129,20 +129,16 @@ export function RiddleEditorPage() {
     <div className="animate-rise">
       <Link
         to={`/familles/${id}`}
-        className="mb-6 inline-flex items-center gap-1.5 text-sm font-semibold text-moon hover:text-white"
+        className="mb-2 inline-flex items-center gap-1.5 text-sm font-semibold text-moon hover:text-white"
       >
         <ArrowLeft className="size-4" strokeWidth={2.4} /> {fam.family.name}
       </Link>
-      <h1 className="retro-title text-5xl leading-none font-black sm:text-6xl">Mon énigme</h1>
-      <p className="mt-4 mb-8 max-w-2xl text-lg text-moon">
-        Ton futur destinataire devra la résoudre pour que tu découvres son nom. Ni trop facile, ni
-        impossible : choisis une forme.
-      </p>
+      <h1 className="retro-title text-3xl leading-none font-black sm:text-4xl">Mon énigme</h1>
 
       <div
         role="radiogroup"
         aria-label="Forme d'énigme"
-        className="mb-8 grid grid-cols-2 gap-3 lg:grid-cols-3"
+        className="my-3 grid grid-cols-2 gap-1 lg:grid-cols-3"
       >
         {types.map((t) => {
           const Icon = RIDDLE_ICONS[t.key]
@@ -155,47 +151,46 @@ export function RiddleEditorPage() {
               aria-checked={active}
               onClick={() => setType(t.key)}
               className={cn(
-                'flex flex-col items-start gap-2 rounded-none border-2 border-christmas-gold p-4 text-left outline-none hover:bg-white/10 focus-visible:outline-4 focus-visible:outline-christmas-gold',
+                'flex items-center gap-2 border-2 border-christmas-gold p-2 text-left outline-none hover:bg-white/10 focus-visible:outline-4 focus-visible:outline-christmas-gold',
                 active ? 'retro-card' : 'bg-white/6 text-christmas-snow hover:bg-white/10',
               )}
             >
               <Icon
-                className={cn('size-6', active ? 'text-christmas-red' : 'text-christmas-gold')}
+                className={cn(
+                  'size-5 shrink-0',
+                  active ? 'text-christmas-red' : 'text-christmas-gold',
+                )}
                 strokeWidth={2.4}
               />
-              <span className="font-display text-lg leading-tight font-bold">{t.label}</span>
-              <span
-                className={cn('text-[13px] leading-snug', active ? 'text-ink-soft' : 'text-moon')}
-              >
-                {t.pitch}
+              <span className="font-mono text-sm leading-tight font-black uppercase">
+                {t.label}
               </span>
             </button>
           )
         })}
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr]">
+      <div className="grid gap-3 lg:grid-cols-[1.2fr_1fr]">
         <Card>
-          <form onSubmit={submit} className="grid gap-5">
+          <form onSubmit={submit} className="grid gap-2">
             {info.templates.length > 0 && (
               <div className="flex flex-wrap items-center gap-2">
                 <span className="mr-1 flex items-center gap-1.5 text-sm font-semibold text-ink-soft">
-                  <Lightbulb className="size-4 text-christmas-gold" strokeWidth={2.6} /> Trames
-                  d’inspiration
+                  <Lightbulb className="size-4 text-christmas-gold" strokeWidth={2.6} /> Modèles
                 </span>
                 {info.templates.map((t) => (
                   <button
                     key={t.name}
                     type="button"
                     onClick={() => applyTemplate(t)}
-                    className="rounded-full border border-ink/12 bg-white/60 px-3 py-1.5 text-[13px] font-medium hover:border-christmas-gold"
+                    className="border border-ink/50 bg-white/60 px-2 py-1 font-mono text-xs font-bold uppercase hover:border-christmas-gold"
                   >
                     {t.name}
                   </button>
                 ))}
               </div>
             )}
-            <Label label="Titre" hint="(visible par ton destinataire)">
+            <Label label="Titre">
               <input
                 className="field"
                 required
@@ -215,32 +210,31 @@ export function RiddleEditorPage() {
               />
             </Label>
             {fam.me?.riddle && (
-              <p className="rounded-xl bg-christmas-gold/15 px-3.5 py-2.5 text-sm">
-                Par sécurité, la solution n’est jamais réaffichée, même à toi : ressaisis-la pour
-                enregistrer une modification.
+              <p className="border border-christmas-gold bg-christmas-gold/15 px-2 py-1 text-sm">
+                Pour modifier : ressaisis la solution.
               </p>
             )}
             <ErrorText>{error}</ErrorText>
             <Btn size="lg" loading={busy} className="justify-self-start">
-              Enregistrer mon énigme
+              Enregistrer
             </Btn>
           </form>
         </Card>
         <aside className="lg:sticky lg:top-6 lg:self-start">
-          <p className="mb-3 flex items-center gap-2 text-sm font-semibold text-moon">
-            <Eye className="size-4" strokeWidth={2.4} /> Ce que verra ton destinataire
+          <p className="mb-1 flex items-center gap-2 font-mono text-sm font-black text-moon uppercase">
+            <Eye className="size-4" strokeWidth={2.4} /> Aperçu
           </p>
-          <Card className="p-6">
+          <Card>
             <p className="mb-1 text-[13px] font-medium text-ink-soft">{info.label}</p>
-            <p className="mb-5 font-display text-2xl font-bold">« {form.title || 'Sans titre'} »</p>
+            <p className="mb-2 font-display text-xl font-bold">« {form.title || 'Sans titre'} »</p>
             <RiddleView type={type} pub={preview} />
             {type === 'quiz_traineau' && (
-              <ul className="mt-4 grid gap-2">
+              <ul className="mt-2 grid gap-1">
                 {[1, 2, 3, 4]
                   .map((i) => form[`opt${i}`])
                   .filter(Boolean)
                   .map((o, i) => (
-                    <li key={i} className="rounded-xl border border-ink/10 px-3.5 py-2.5">
+                    <li key={i} className="border border-ink/30 px-2 py-1">
                       {o}
                     </li>
                   ))}

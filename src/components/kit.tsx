@@ -14,7 +14,7 @@ import { cn } from '@/lib/utils'
 import type { RiddleType } from '@/lib/api'
 
 export function Card({ className, ...p }: ComponentProps<'section'>) {
-  return <section className={cn('retro-card p-6 sm:p-8', className)} {...p} />
+  return <section className={cn('retro-card p-3 sm:p-4', className)} {...p} />
 }
 
 export function PageTitle({
@@ -27,10 +27,10 @@ export function PageTitle({
   aside?: ReactNode
 }) {
   return (
-    <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
+    <header className="mb-3 flex flex-wrap items-end justify-between gap-2">
       <div>
-        {kicker && <p className="mb-2 text-sm font-medium text-moon">{kicker}</p>}
-        <h1 className="retro-title text-4xl leading-[1.02] font-black sm:text-6xl">{children}</h1>
+        {kicker && <p className="mb-1 text-xs font-medium text-moon">{kicker}</p>}
+        <h1 className="retro-title text-3xl leading-none font-black sm:text-5xl">{children}</h1>
       </div>
       {aside}
     </header>
@@ -49,7 +49,7 @@ export function Label({
   className?: string
 }) {
   return (
-    <label className={cn('grid gap-1.5', className)}>
+    <label className={cn('grid gap-1', className)}>
       <span className="text-sm font-semibold">
         {label} {hint && <span className="font-normal text-ink-soft">{hint}</span>}
       </span>
@@ -77,9 +77,9 @@ export function Btn({
       disabled={disabled || loading}
       className={cn(
         'inline-flex items-center justify-center gap-2 rounded-none border-2 border-christmas-night font-mono font-bold whitespace-nowrap uppercase shadow-[4px_4px_0_var(--color-christmas-gold)] outline-none select-none hover:brightness-110 focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-christmas-gold active:translate-x-1 active:translate-y-1 active:shadow-none disabled:pointer-events-none disabled:opacity-45',
-        size === 'lg' && 'h-12 px-6 text-base',
-        size === 'md' && 'h-10 px-4 text-sm',
-        size === 'sm' && 'h-8 px-3 text-[13px]',
+        size === 'lg' && 'min-h-10 px-4 text-sm',
+        size === 'md' && 'min-h-9 px-3 text-sm',
+        size === 'sm' && 'min-h-7 px-2 text-xs',
         tone === 'red' && 'glow-red',
         tone === 'gold' && 'glow-gold',
         tone === 'ghost' && 'bg-white text-ink hover:bg-christmas-snow',
@@ -149,7 +149,7 @@ export function Chip({
   return (
     <label
       className={cn(
-        'inline-flex cursor-pointer items-center gap-2 rounded-none border-2 px-3.5 py-2 font-mono text-sm font-bold uppercase shadow-[3px_3px_0_var(--color-christmas-night)] has-focus-visible:outline-4 has-focus-visible:outline-christmas-gold',
+        'inline-flex cursor-pointer items-center gap-1 rounded-none border-2 px-2 py-1 font-mono text-xs font-bold uppercase shadow-[2px_2px_0_var(--color-christmas-night)] has-focus-visible:outline-4 has-focus-visible:outline-christmas-gold',
         checked
           ? tone === 'green'
             ? 'border-christmas-night bg-christmas-green text-white'
@@ -243,9 +243,9 @@ export function Empty({
   children?: ReactNode
 }) {
   return (
-    <div className="flex flex-col items-start gap-3 py-2">
+    <div className="flex flex-col items-start gap-1 py-1">
       <IconTile icon={icon} tone="night" />
-      <p className="font-display text-xl font-semibold">{title}</p>
+      <p className="font-mono text-lg font-bold uppercase">{title}</p>
       {children && <div className="max-w-prose text-ink-soft">{children}</div>}
     </div>
   )

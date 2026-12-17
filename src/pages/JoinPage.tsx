@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
-import { MailOpen, SearchX } from 'lucide-react'
+import { SearchX } from 'lucide-react'
 import { PageLoader } from '@/components/AuthProvider'
 import { useToast } from '@/components/Toaster'
-import { Btn, Card, Empty, IconTile } from '@/components/kit'
+import { Btn, Card, Empty } from '@/components/kit'
 import { api, frDate } from '@/lib/api'
 
 type Invite = {
@@ -34,7 +34,7 @@ export function JoinPage() {
     return (
       <Card className="mx-auto max-w-lg">
         <Empty icon={SearchX} title="Invitation introuvable">
-          {error} Vérifie le code auprès de l’organisateur.{' '}
+          {error}{' '}
           <Link to="/familles" className="font-semibold text-christmas-red">
             Retour à mes familles
           </Link>
@@ -47,7 +47,7 @@ export function JoinPage() {
     setBusy(true)
     try {
       const r = await api<{ id: number }>('POST', `/api/invite/${encodeURIComponent(code)}/join`)
-      toast(`Bienvenue dans « ${invite.name} ». Écris vite ton énigme.`)
+      toast(`Famille rejointe : ${invite.name}`)
       navigate(`/familles/${r.id}`)
     } catch (e) {
       toast((e as Error).message, { tone: 'error' })
@@ -57,26 +57,23 @@ export function JoinPage() {
 
   return (
     <Card className="mx-auto max-w-lg animate-rise">
-      <IconTile icon={MailOpen} tone="gold" />
-      <p className="mt-5 text-sm font-medium text-ink-soft">Tu es invité·e à</p>
-      <h1 className="retro-title-card text-4xl font-black">{invite.name}</h1>
-      <p className="mt-2 text-ink-soft">
+      <h1 className="retro-title-card text-3xl font-black">{invite.name}</h1>
+      <p className="mt-1 text-sm text-ink-soft">
         {invite.event_label} · {frDate(invite.event_date)} · {invite.member_count} déjà inscrit
         {invite.member_count > 1 ? 's' : ''}
       </p>
-      <div className="mt-7">
+      <div className="mt-3">
         {invite.status !== 'open' ? (
-          <p className="rounded-xl bg-christmas-red/8 p-3.5 text-sm font-medium text-christmas-red">
-            Le tirage a déjà eu lieu, les inscriptions sont fermées. Demande à l’administrateur
-            d’annuler le tirage pour t’ajouter.
+          <p className="border-2 border-christmas-red bg-christmas-red/8 p-2 text-sm font-medium text-christmas-red">
+            Inscriptions fermées. L’administrateur peut annuler le tirage pour t’ajouter.
           </p>
         ) : invite.already_member ? (
           <Btn tone="ghost" size="lg" onClick={() => navigate(`/familles/${invite.id}`)}>
-            Tu fais déjà partie de cette famille
+            Voir la famille
           </Btn>
         ) : (
           <Btn size="lg" loading={busy} onClick={join}>
-            Rejoindre la famille
+            Rejoindre
           </Btn>
         )}
       </div>
