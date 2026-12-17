@@ -1235,8 +1235,8 @@ export function Bunny() {
       if (kr && kel && now - kr.t0 > KAIJU.beam && now - kr.t0 < KAIJU.out) {
         const rc = kel.getBoundingClientRect()
         // gueule ouverte de la pose 6 (lueur bleue)
-        const mx = rc.left + rc.width * 0.83
-        const my = rc.top + rc.height * 0.3
+        const mx = rc.left + rc.width * 0.85
+        const my = rc.top + rc.height * 0.26
         const tx = p.x
         const ty = p.y
         const wob = Math.sin(now / 40) * 3
