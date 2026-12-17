@@ -37,7 +37,9 @@ const HOP_SPEED = 150 // px/s en se promenant
 const RUN_SPEED = 560 // px/s en panique
 const PANIC_MS = 9000 // durée de la panique après le dernier coup de feu
 const CALM_MS = 6000 // au calme : s'il n'y a plus de lapin, un autre arrive (un seul à la fois)
-const HUNT_MS = 2500 // chasse infernale : un nouveau lapin toutes les 2,5 s
+const HUNT_MS = 2500
+/** Au calme, le lapin reste dans cette bande en bas de l'écran (px depuis le bas). */
+const CALM_BAND = 28 // chasse infernale : un nouveau lapin toutes les 2,5 s
 const HUNT_WAVE = 6 // lapins qui débarquent d'un coup au début de la chasse
 const BREED_MS = 20_000 // pendant la chasse, chaque lapin vivant fait un petit toutes les 20 s
 const MAX = 80 // lapins (vivants ou cadavres) à l'écran au plus
@@ -123,16 +125,24 @@ type Ctx = {
   gone: (id: number, wasDead: boolean) => void
 }
 
-/** Le gestionnaire : arrivées, armes, tirs, sang et morceaux communs à tous les lapins. */
-/** Visage du Lance-Pierre, chargé à la première utilisation. */
-let pierre: HTMLImageElement | null = null
-function pierreImg() {
-  if (!pierre) {
-    pierre = new Image()
-    pierre.src = '/lapin/pierre.webp'
-  }
-  return pierre
+/** Armes qui lancent une tête : la photo et la couleur du cercle autour. */
+const FACES: Partial<Record<string, { src: string; ring: string }>> = {
+  pierre: { src: '/lapin/pierre.webp', ring: 'rgb(230,120,70)' },
+  respect: { src: '/lapin/bajram.webp', ring: 'rgb(255,200,60)' },
 }
+/** Photos des têtes, chargées à la première utilisation. */
+const faceImgs = new Map<string, HTMLImageElement>()
+function faceImg(src: string) {
+  let img = faceImgs.get(src)
+  if (!img) {
+    img = new Image()
+    img.src = src
+    faceImgs.set(src, img)
+  }
+  return img
+}
+
+/** Le gestionnaire : arrivées, armes, tirs, sang et morceaux communs à tous les lapins. */
 
 export function Bunny() {
   const toast = useToast()
@@ -661,7 +671,7 @@ export function Bunny() {
     const snd = shotSound(w)
     if (snd) play(snd)
     if (w.special === 'respect') {
-      // Lance-Bajram : la phrase culte s'affiche au-dessus de la cible
+      // Lance-Respect : la phrase culte s'affiche au-dessus de la cible
       const margin = Math.min(W / 2, 230)
       fx.current.push({
         k: 'text',
@@ -1038,9 +1048,10 @@ export function Bunny() {
           f.arc(x, y, rr * 2, 0, Math.PI * 2)
           f.fill()
           f.globalCompositeOperation = 'source-over'
-        } else if (sw.special === 'pierre') {
-          // la tête de Pierre, ronde, qui tourne en vol
-          const img = pierreImg()
+        } else if (sw.special && FACES[sw.special]) {
+          // une tête ronde (Pierre, Bajram) qui tourne en vol
+          const face = FACES[sw.special]!
+          const img = faceImg(face.src)
           const rr = 22
           f.save()
           f.translate(x, y)
@@ -1050,7 +1061,7 @@ export function Bunny() {
           f.clip()
           if (img.complete) f.drawImage(img, -rr, -rr, rr * 2, rr * 2)
           f.restore()
-          f.strokeStyle = 'rgb(230,120,70)'
+          f.strokeStyle = face.ring
           f.lineWidth = 2.5
           f.beginPath()
           f.arc(x, y, 22, 0, Math.PI * 2)
@@ -1607,12 +1618,12 @@ function OneBunny({ id, ctx }: { id: number; ctx: React.RefObject<Ctx> }) {
     later(() => setHoles((h) => h.filter((o) => o.id !== hid)), 14000)
   }, [])
 
-  /** Sort d'un trou tout neuf, n'importe où sur la page. */
+  /** Sort d'un trou tout neuf : en bas de l'écran au calme, n'importe où pendant la chasse. */
   const emerge = useCallback(() => {
     const st = s.current
     st.size = sizeFor()
     st.x = rand(st.size, window.innerWidth - st.size)
-    st.y = rand(0, window.innerHeight * 0.75)
+    st.y = isHunting() ? rand(0, window.innerHeight * 0.75) : rand(0, CALM_BAND)
     st.rot = 0
     st.sink = 1
     st.phase = 'hole-out'
@@ -1645,7 +1656,11 @@ function OneBunny({ id, ctx }: { id: number; ctx: React.RefObject<Ctx> }) {
     }
     const W = window.innerWidth
     const H = window.innerHeight
-    goTo(st.x + rand(-0.4, 0.4) * W, st.y + rand(-0.35, 0.35) * H)
+    // au calme, il se promène le long du bas de l'écran
+    goTo(
+      st.x + rand(-0.4, 0.4) * W,
+      isHunting() ? st.y + rand(-0.35, 0.35) * H : rand(0, CALM_BAND),
+    )
     st.phase = 'walk'
     setAnim('hop')
     // eslint-disable-next-line react-hooks/exhaustive-deps -- goTo ne lit que des refs

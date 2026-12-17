@@ -26,6 +26,7 @@ export type Sound =
   | 'mouton'
   | 'sainte-grenade'
   | 'lance-pierre'
+  | 'respect'
 
 /** Écart minimal entre deux lectures du même son (rafales, lance-flammes), ms. */
 const GAP: Partial<Record<Sound, number>> = {
@@ -35,6 +36,7 @@ const GAP: Partial<Record<Sound, number>> = {
   explosion: 120,
   'explosion-petite': 90,
   'lance-pierre': 3600, // la phrase entière, sans se couper
+  respect: 15_400, // le Lance-Respect : tout le passage, sans se superposer
 }
 
 const bank = new Map<Sound, HTMLAudioElement>()
@@ -61,6 +63,9 @@ export function preloadWeapon(w: Weapon | null) {
   if (w.kind === 'explode') source(w.blast >= 150 ? 'explosion' : 'explosion-petite')
 }
 
+/** Sons joués à fond (volume maximal du navigateur), et non au volume réduit des autres. */
+const LOUD: Partial<Record<Sound, true>> = { respect: true }
+
 export function play(s: Sound, volume = 1) {
   if (muted || typeof Audio === 'undefined') return
   const now = performance.now()
@@ -68,7 +73,7 @@ export function play(s: Sound, volume = 1) {
   if (playing.size >= MAX_VOICES) return
   last.set(s, now)
   const a = source(s).cloneNode() as HTMLAudioElement
-  a.volume = Math.min(1, VOLUME * volume)
+  a.volume = LOUD[s] ? 1 : Math.min(1, VOLUME * volume)
   playing.add(a)
   const done = () => playing.delete(a)
   a.addEventListener('ended', done, { once: true })
@@ -91,7 +96,7 @@ export function shotSound(w: Weapon): Sound | null {
     case 'sheep':
       return 'mouton'
     case 'respect':
-      return 'roquettes'
+      return 'respect'
     case 'pierre':
       return 'lance-pierre'
   }

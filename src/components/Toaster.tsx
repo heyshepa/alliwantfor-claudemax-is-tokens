@@ -26,8 +26,9 @@ export function Toaster({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={toast}>
       {children}
+      {/* au-dessus des lapins, du sang et de l'armurerie (z-60 à z-70), sous la transition de l'enfer (z-100) */}
       <div
-        className="pointer-events-none fixed inset-x-0 bottom-4 z-50 flex flex-col items-center gap-2 px-4"
+        className="pointer-events-none fixed inset-x-0 bottom-4 z-[90] flex flex-col items-center gap-2 px-4"
         role="status"
         aria-live="polite"
       >
