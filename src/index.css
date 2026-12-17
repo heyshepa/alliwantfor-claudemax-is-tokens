@@ -317,57 +317,89 @@
     0 1px 2px oklch(0.14 0.05 260 / 0.45),
     0 28px 56px -24px oklch(0.1 0.06 260 / 0.85);
 }
-/* Panneau sur la nuit (moins important que les cartes de neige). */
+/* Panneau de page intérieure, façon vieille boîte de dialogue. */
 @utility card-night {
   color: var(--color-christmas-snow);
-  border-radius: 1.5rem;
-  background: linear-gradient(in oklch 180deg, oklch(0.3 0.055 260), oklch(0.265 0.05 260));
-  box-shadow:
-    inset 0 1px 0 oklch(1 0 0 / 0.08),
-    inset 0 -1px 0 oklch(0 0 0 / 0.2),
-    0 18px 40px -18px oklch(0.08 0.05 260 / 0.9);
+  border: 3px solid var(--color-christmas-gold);
+  border-radius: 0;
+  background: var(--color-christmas-night);
+  box-shadow: 6px 6px 0 var(--color-christmas-red);
+  & h2 {
+    font-family: 'Trebuchet MS', 'Comic Sans MS', sans-serif;
+    text-transform: uppercase;
+    text-decoration: underline;
+    text-decoration-color: var(--color-christmas-gold);
+    text-decoration-thickness: 3px;
+  }
 }
-/* Bouton rouge qui émet sa lueur. */
+/* Cartes et titres des pages intérieures. L'accueil garde sa carte d'origine. */
+@utility retro-card {
+  color: var(--color-ink);
+  border: 3px solid var(--color-christmas-night);
+  border-radius: 0;
+  background: var(--color-christmas-snow);
+  box-shadow: 7px 7px 0 var(--color-christmas-gold);
+  & h2 {
+    font-family: 'Trebuchet MS', 'Comic Sans MS', sans-serif;
+    text-transform: uppercase;
+    text-decoration: underline;
+    text-decoration-color: var(--color-christmas-red);
+    text-decoration-thickness: 3px;
+  }
+}
+@utility retro-title {
+  font-family: 'Trebuchet MS', 'Comic Sans MS', sans-serif;
+  font-style: italic;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--color-christmas-gold);
+  text-shadow:
+    3px 3px 0 var(--color-christmas-red),
+    5px 5px 0 var(--color-christmas-night);
+}
+@utility retro-title-card {
+  font-family: 'Trebuchet MS', 'Comic Sans MS', sans-serif;
+  font-style: italic;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--color-christmas-red);
+  text-shadow:
+    2px 2px 0 var(--color-christmas-gold),
+    4px 4px 0 var(--color-christmas-night);
+}
+/* Boutons volontairement plats, carrés et un peu criards. */
 @utility glow-red {
-  color: oklch(1 0 0);
-  background-image: linear-gradient(in oklch 180deg, oklch(0.585 0.2 27), oklch(0.5 0.2 27));
-  box-shadow:
-    inset 0 1px 0 oklch(1 0 0 / 0.3),
-    inset 0 -2px 0 oklch(0.33 0.14 27 / 0.45),
-    0 10px 24px -10px oklch(0.55 0.21 27 / 0.75);
+  color: white;
+  border: 2px solid var(--color-christmas-night);
+  border-radius: 0;
+  background: var(--color-christmas-red);
+  box-shadow: 4px 4px 0 var(--color-christmas-gold);
 }
-/* Or : réservé aux révélations et réussites. */
 @utility glow-gold {
   color: var(--color-ink);
-  background-image: linear-gradient(in oklch 180deg, oklch(0.87 0.14 88), oklch(0.79 0.15 80));
-  box-shadow:
-    inset 0 1px 0 oklch(1 0 0 / 0.55),
-    inset 0 -2px 0 oklch(0.55 0.12 70 / 0.35),
-    0 12px 30px -10px oklch(0.8 0.16 85 / 0.7);
+  border: 2px solid var(--color-christmas-night);
+  border-radius: 0;
+  background: var(--color-christmas-gold);
+  box-shadow: 4px 4px 0 var(--color-christmas-red);
 }
 /* Champ de saisie sur carte de neige (texte, date, nombre, zone de texte). */
 @utility field {
   width: 100%;
-  border-radius: 0.875rem;
-  border: 1px solid oklch(0.24 0.05 260 / 0.14);
-  background: oklch(1 0 0 / 0.72);
+  border-radius: 0;
+  border: 2px solid var(--color-christmas-night);
+  background: white;
   padding: 0.65rem 0.9rem;
   font-size: 15px;
   color: var(--color-ink);
-  box-shadow: inset 0 1px 2px oklch(0.24 0.05 260 / 0.07);
+  box-shadow: inset 2px 2px 0 oklch(0.24 0.05 260 / 0.15);
   outline: none;
   color-scheme: light;
-  transition:
-    border-color 0.2s var(--ease-out-quint),
-    box-shadow 0.2s var(--ease-out-quint);
   &::placeholder {
     color: oklch(0.24 0.05 260 / 0.38);
   }
   &:focus {
-    border-color: var(--color-christmas-gold);
-    box-shadow:
-      inset 0 1px 2px oklch(0.24 0.05 260 / 0.07),
-      0 0 0 4px oklch(0.82 0.15 85 / 0.35);
+    border-color: var(--color-christmas-red);
+    box-shadow: 3px 3px 0 var(--color-christmas-gold);
   }
   &:disabled {
     opacity: 0.55;

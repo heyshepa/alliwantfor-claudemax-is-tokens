@@ -59,7 +59,7 @@ export function JoinPage() {
     <Card className="mx-auto max-w-lg animate-rise">
       <IconTile icon={MailOpen} tone="gold" />
       <p className="mt-5 text-sm font-medium text-ink-soft">Tu es invité·e à</p>
-      <h1 className="font-display text-4xl font-bold tracking-tight">{invite.name}</h1>
+      <h1 className="retro-title-card text-4xl font-black">{invite.name}</h1>
       <p className="mt-2 text-ink-soft">
         {invite.event_label} · {frDate(invite.event_date)} · {invite.member_count} déjà inscrit
         {invite.member_count > 1 ? 's' : ''}

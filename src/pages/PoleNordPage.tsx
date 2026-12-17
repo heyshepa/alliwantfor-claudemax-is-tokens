@@ -45,9 +45,7 @@ export function PoleNordPage() {
 
   return (
     <Card className="mx-auto max-w-2xl animate-rise">
-      <h1 className="font-display text-4xl font-bold tracking-tight">
-        Le bureau secret des lutins
-      </h1>
+      <h1 className="retro-title-card text-4xl font-black">Le bureau secret des lutins</h1>
       <p className="mt-2 text-ink-soft">
         Tu as trouvé une chaussette cachée. Ici, pas d’œufs : à Noël, on cache des chaussettes.
         Attrape un maximum de cadeaux avant que la cheminée ne refroidisse.

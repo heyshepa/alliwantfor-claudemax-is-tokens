@@ -55,13 +55,13 @@ function Ctas() {
     <div className="flex flex-wrap items-center gap-3">
       <Link
         to="/inscription"
-        className="inline-flex h-12 items-center rounded-xl glow-red px-6 font-semibold transition-[filter] hover:brightness-110"
+        className="inline-flex h-12 items-center glow-red rounded-none px-6 font-mono font-bold uppercase hover:brightness-110"
       >
         Organiser le Noël de ma famille
       </Link>
       <Link
         to="/connexion"
-        className="inline-flex h-12 items-center rounded-xl px-5 font-semibold text-white/85 transition-colors hover:text-white"
+        className="inline-flex h-12 items-center rounded-none border-2 border-christmas-gold px-5 font-mono font-bold text-white uppercase shadow-[4px_4px_0_var(--color-christmas-red)] hover:bg-white/10"
       >
         J’ai déjà un compte
       </Link>

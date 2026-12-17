@@ -94,13 +94,13 @@ export function QuestPage() {
         <p className="flex items-center gap-2 text-sm font-semibold text-christmas-red">
           <Icon className="size-4" strokeWidth={2.6} /> {q.type_label}
         </p>
-        <h1 className="mt-2 mb-7 font-display text-4xl leading-tight font-bold tracking-tight">
+        <h1 className="mt-2 mb-7 retro-title-card text-4xl leading-tight font-black">
           « {q.title} »
         </h1>
         <RiddleView type={q.type} pub={q.public} />
 
         {q.solved ? (
-          <div className="mt-8 grid animate-pop justify-items-start gap-3 rounded-2xl glow-gold p-6">
+          <div className="mt-8 grid animate-pop justify-items-start gap-3 glow-gold rounded-2xl p-6">
             <PartyPopper className="size-8" strokeWidth={2.2} />
             <p className="font-display text-3xl font-bold">Énigme résolue</p>
             <p className="max-w-prose">
@@ -109,7 +109,7 @@ export function QuestPage() {
             </p>
             <Link
               to={`/familles/${id}`}
-              className="mt-2 inline-flex h-11 items-center rounded-xl bg-ink px-5 font-semibold text-white"
+              className="mt-2 inline-flex h-11 items-center rounded-none border-2 border-christmas-night bg-ink px-5 font-mono font-bold text-white uppercase shadow-[4px_4px_0_var(--color-christmas-red)]"
             >
               Retour à la famille
             </Link>

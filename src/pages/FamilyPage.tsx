@@ -81,7 +81,7 @@ function FamilyHeader({ d }: { d: FamilyDetail }) {
           {f.event_label} · {frDate(f.event_date)}
           {f.budget && ` · budget ${f.budget}`}
         </p>
-        <h1 className="font-display text-[clamp(2.5rem,7vw,4.5rem)] leading-none font-bold tracking-[-0.03em] text-white">
+        <h1 className="retro-title text-[clamp(2.5rem,7vw,4.5rem)] leading-none font-black">
           {f.name}
         </h1>
       </div>
@@ -93,7 +93,7 @@ function FamilyHeader({ d }: { d: FamilyDetail }) {
           <a
             href={`/api/families/${f.id}/calendar.ics`}
             download
-            className="inline-flex h-9 items-center gap-2 rounded-xl bg-white/8 px-3.5 text-sm font-semibold text-white transition-colors hover:bg-white/14"
+            className="inline-flex h-9 items-center gap-2 rounded-none border-2 border-christmas-gold bg-white/8 px-3.5 font-mono text-sm font-bold text-white uppercase hover:bg-white/14"
           >
             <CalendarPlus className="size-4" strokeWidth={2.4} /> Ajouter à mon agenda
           </a>
@@ -267,7 +267,7 @@ function Preparation({ d, reload }: { d: FamilyDetail; reload: () => void }) {
         <Link
           to={`/familles/${d.family.id}/mon-enigme`}
           className={cn(
-            'mt-auto inline-flex h-11 items-center justify-center gap-2 self-start rounded-xl px-5 font-semibold',
+            'mt-auto inline-flex h-11 items-center justify-center gap-2 self-start rounded-none border-2 border-christmas-gold px-5 font-mono font-bold uppercase shadow-[4px_4px_0_var(--color-christmas-red)]',
             me.riddle ? 'bg-white/10 text-white hover:bg-white/16' : 'glow-red',
           )}
         >
@@ -320,7 +320,7 @@ function Reveal({ d, reload }: { d: FamilyDetail; reload: () => void }) {
                 qui il est au pied du sapin.
               </p>
               {inc.gift_ready && (
-                <p className="inline-flex items-center gap-2 self-start rounded-xl glow-gold px-3.5 py-2 text-sm font-semibold">
+                <p className="inline-flex items-center gap-2 self-start glow-gold rounded-xl px-3.5 py-2 text-sm font-semibold">
                   <Gift className="size-4" strokeWidth={2.4} /> Il a déjà préparé ton cadeau
                 </p>
               )}
@@ -339,7 +339,7 @@ function Reveal({ d, reload }: { d: FamilyDetail; reload: () => void }) {
               )}
               <Link
                 to={`/familles/${d.family.id}/enigme`}
-                className="mt-auto inline-flex h-12 items-center self-start rounded-xl glow-red px-6 font-semibold"
+                className="mt-auto inline-flex h-12 items-center self-start glow-red rounded-none px-6 font-mono font-bold uppercase"
               >
                 Résoudre l’énigme
               </Link>
@@ -568,7 +568,7 @@ function AdminPanel({ d, reload }: { d: FamilyDetail; reload: () => void }) {
               aria-valuenow={a.progress!.solved}
             >
               <div
-                className="h-full rounded-full glow-gold transition-[width] duration-700 ease-(--ease-out-quint)"
+                className="h-full glow-gold rounded-full transition-[width] duration-700 ease-(--ease-out-quint)"
                 style={{
                   width: `${Math.round((100 * a.progress!.solved) / Math.max(1, a.progress!.total))}%`,
                 }}
