@@ -13,6 +13,7 @@ import { useHellMode } from '@/lib/hellMode'
 import { useHunt } from '@/lib/hunt'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
+import { SantaOfTheDay } from '@/components/SantaOfTheDay'
 
 export function Layout() {
   return (
@@ -66,7 +67,7 @@ function Shell() {
         hidden={hunt}
         className="relative z-10 border-t border-white/8 px-3 py-2 text-center font-mono text-xs text-moon/70"
       >
-        Escape Santa Corp™ ·{' '}
+        <SantaOfTheDay /> · Escape Santa Corp™ ·{' '}
         <Link
           to="/credits"
           className="underline-offset-4 hover:text-christmas-gold hover:underline"

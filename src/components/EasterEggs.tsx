@@ -1,6 +1,8 @@
 // Chaussettes cachées (à Noël, on ne cache pas des œufs) :
 //  - le code des rennes ↑ ↑ ↓ ↓ ← → ← → B A : tempête de neige + traîneau
 //  - taper « hohoho » n'importe où : le traîneau traverse le ciel
+//  - taper « avent » : le calendrier de l'Avent des pères Noël de l'équipe
+//  - se tromper d'énigme : un père Noël surgit du bord de l'écran (diabolique dès 3 erreurs)
 //  - cliquer 7 fois sur l'étoile du logo : ouvre le bureau secret /pole-nord
 //  - taper « lapin » : un lapin de Pâques s'infiltre (ils arrivent aussi seuls) ; armurerie pour les
 //    abattre, armes secrètes en tapant le nom de leur jeu, code « STOPPAQUES » pour les couper
@@ -10,6 +12,8 @@ import { useEffect, useState } from 'react'
 import { useToast } from '@/components/Toaster'
 import { Bunny } from '@/components/Bunny'
 import { useMuted } from '@/lib/sounds'
+import { SantaSpy } from '@/components/SantaSpy'
+import { AdventCalendar } from '@/components/AdventCalendar'
 
 const KONAMI = [
   'ArrowUp',
@@ -26,6 +30,7 @@ const KONAMI = [
 
 export function EasterEggs() {
   const [flight, setFlight] = useState(0)
+  const [advent, setAdvent] = useState(false)
   const toast = useToast()
 
   useEffect(() => {
@@ -52,6 +57,10 @@ export function EasterEggs() {
         toast('Un lapin de Pâques s’est infiltré. Attrape-le et balance-le.')
         typed = ''
       }
+      if (typed.endsWith('avent')) {
+        setAdvent(true)
+        typed = ''
+      }
       if (typed === 'hohoho') {
         setFlight((f) => f + 1)
         toast('Ho ho ho ! Le traîneau est passé juste au-dessus de toi.')
@@ -71,6 +80,8 @@ export function EasterEggs() {
     <>
       <Bunny />
       {flight > 0 && <Sleigh key={flight} />}
+      <SantaSpy />
+      {advent && <AdventCalendar onClose={() => setAdvent(false)} />}
     </>
   )
 }

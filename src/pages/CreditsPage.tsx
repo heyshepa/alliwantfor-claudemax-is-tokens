@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link } from 'react-router'
+import { SANTAS } from '@/lib/peresNoel'
 import { Maximize, Minimize, Music, Pause, Play, Volume2, VolumeX } from 'lucide-react'
 import { setMuted, useMuted } from '@/lib/sounds'
 
@@ -294,6 +295,35 @@ export function CreditsPage() {
           </pre>
         </div>
       </div>
+
+      {/* guirlande des pères Noël de l'équipe : chaque boule-visage s'allume à son tour */}
+      <ul
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-[8%] bottom-[16%] flex items-start justify-around sm:inset-x-[22%] sm:bottom-[19%]"
+      >
+        {SANTAS.map((src, i) => {
+          const lit = Math.floor(frame / 5) % SANTAS.length === i
+          return (
+            <li
+              key={src}
+              className="flex flex-col items-center"
+              style={{ marginTop: i % 2 ? 14 : 0 }}
+            >
+              <span className="h-3 w-px bg-christmas-gold/70" />
+              <img
+                src={src}
+                alt=""
+                className={
+                  'size-9 rounded-full border-2 object-cover transition-all duration-300 sm:size-12 ' +
+                  (lit
+                    ? 'scale-110 border-christmas-gold shadow-[0_0_18px_6px_oklch(0.82_0.15_85/0.6)]'
+                    : 'border-christmas-gold/40 brightness-50')
+                }
+              />
+            </li>
+          )
+        })}
+      </ul>
 
       {/* commandes, en haut */}
       <div className="absolute inset-x-3 top-3 flex flex-wrap items-center gap-2 font-mono text-xs uppercase">
