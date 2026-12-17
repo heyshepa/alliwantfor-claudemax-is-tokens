@@ -18,7 +18,7 @@ import {
   Zap,
 } from 'lucide-react'
 import { setMuted, useMuted } from '@/lib/sounds'
-import { BASES, type Kind, type Secret, type Weapon } from '@/lib/weapons'
+import { type Kind, type Secret, type Weapon } from '@/lib/weapons'
 import { WeaponGlyph } from '@/components/WeaponGlyph'
 import { cn } from '@/lib/utils'
 
@@ -55,7 +55,6 @@ export function Armory({
 }: Props) {
   const muted = useMuted()
   const [q, setQ] = useState('')
-  const [base, setBase] = useState<string | null>(null)
   const list = useMemo(() => {
     const words = q
       .toLowerCase()
@@ -64,11 +63,10 @@ export function Armory({
       .split(/\s+/)
       .filter(Boolean)
     return weapons.filter((w) => {
-      if (base === 'special' ? !w.special : base && w.base.id !== base) return false
       const n = w.name.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')
       return words.every((x) => n.includes(x))
     })
-  }, [q, base, weapons])
+  }, [q, weapons])
 
   if (!open)
     return (
@@ -151,24 +149,6 @@ export function Armory({
         />
       </label>
 
-      <div className="mt-2 flex shrink-0 [scrollbar-width:thin] gap-1.5 overflow-x-auto px-3 pb-1.5">
-        {[{ id: null, name: 'Toutes' }, { id: 'special', name: 'Spéciales' }, ...BASES].map((b) => (
-          <button
-            key={b.id ?? 'all'}
-            type="button"
-            onClick={() => setBase(b.id)}
-            className={cn(
-              'shrink-0 border px-2 py-0.5 text-xs whitespace-nowrap transition-colors duration-150',
-              base === b.id
-                ? 'border-christmas-gold bg-christmas-gold text-christmas-night'
-                : 'border-christmas-snow/25 hover:border-christmas-gold',
-            )}
-          >
-            {b.name}
-          </button>
-        ))}
-      </div>
-
       <ul className="min-h-0 flex-1 [scrollbar-width:thin] overflow-y-auto px-2 pb-2">
         {list.map((w) => {
           const Icon = ICON[w.kind]
@@ -199,7 +179,6 @@ export function Armory({
           )
         })}
         {!q &&
-          (base === null || base === 'special') &&
           locked.map((sct) => (
             <li
               key={sct.game}

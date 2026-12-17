@@ -226,7 +226,17 @@ function make(base: Base, el: Element): Weapon {
   }
 }
 
-export const WEAPONS: Weapon[] = BASES.flatMap((b) => ELEMENTS.map((e) => make(b, e)))
+/** Une seule version par arme, avec l'effet qui lui va naturellement (sans suffixe au nom). */
+const NATURAL: Partial<Record<string, Element['id']>> = {
+  pompe: 'boucher', // part en morceaux
+  flammes: 'feu',
+  laser: 'elec', // l'arc saute d'un lapin à l'autre
+  grenade: 'givre',
+}
+export const WEAPONS: Weapon[] = BASES.map((b) => {
+  const el = ELEMENTS.find((e) => e.id === NATURAL[b.id]) ?? ELEMENTS[0]
+  return { ...make(b, el), name: b.name }
+})
 
 const PLAIN = ELEMENTS[0]
 function special(base: Base, kind: Special, color: string): Weapon {
