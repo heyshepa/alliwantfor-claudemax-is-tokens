@@ -251,7 +251,14 @@ export const SAINTE_GRENADE = special(
   'rgb(255,214,90)',
 )
 
-export type Secret = { game: string; words: string[]; hint: string; weapons: Weapon[] }
+export type Secret = {
+  game: string
+  words: string[]
+  hint: string
+  weapons: Weapon[]
+  /** ce qu'il faut taper, dans la ligne verrouillée (par défaut : le nom du jeu) */
+  what?: string
+}
 
 /** Armes cachées : on tape le nom du jeu pour les débloquer. */
 export const SECRETS: Secret[] = [
@@ -367,6 +374,14 @@ export const SECRETS: Secret[] = [
         'rgb(245,245,240)',
       ),
     ],
+  },
+  {
+    // Code de la formation : taper « uha 4.0 » (ou « uha40 »). Armes spéciales à venir.
+    game: 'UHA 4.0',
+    words: ['uha40'],
+    hint: 'La formation de l’Université de Haute-Alsace où ce site est né.',
+    what: 'le nom de la formation',
+    weapons: [],
   },
 ]
 

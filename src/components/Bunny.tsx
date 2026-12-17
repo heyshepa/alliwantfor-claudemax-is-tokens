@@ -744,7 +744,9 @@ export function Bunny() {
       setArmoryOpen(true)
       typedRef.current = ''
       toast(
-        `${sct.game} : ${sct.weapons.map((x) => x.name).join(' et ')} ${sct.weapons.length > 1 ? 'débloqués' : 'débloqué'} dans l’armurerie.`,
+        sct.weapons.length
+          ? `${sct.game} : ${sct.weapons.map((x) => x.name).join(' et ')} ${sct.weapons.length > 1 ? 'débloqués' : 'débloqué'} dans l’armurerie.`
+          : `Code ${sct.game} accepté. Les armes spéciales arrivent bientôt.`,
       )
     }
   }
