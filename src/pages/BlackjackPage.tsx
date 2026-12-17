@@ -70,8 +70,8 @@ const LECTURE = [
   'Tu suis toujours ? Prends ton temps, moi j’ai toute l’éternité.',
 ].join(' ')
 
-// Le croupier fait la conversation pendant qu'on mise : il se présente, fait son cours, puis se
-// moque.
+// Le croupier fait la conversation pendant toute la partie : il se présente, fait son
+// cours, puis se moque.
 const BANTER = [
   'On m’appelle Kim-ferno, le prince de ce monde !',
   LECTURE,
@@ -447,17 +447,9 @@ function handTotal(cards: PlayingCard[], hideSecond: boolean) {
 }
 
 function quip(g: Game, bank: number, banter: number) {
-  if (g.phase === 'bet')
-    return bank < MIN_BET ? 'Plus un sou ? Signe ici, en lettres de sang.' : BANTER[banter]
-  if (g.phase === 'player') return 'Alors, on tente le diable ?'
-  if (g.phase === 'dealer') return 'Voyons voir ce que cache ma manche…'
-  return {
-    blackjack: 'Blackjack… Tu as vendu ton âme à qui ?',
-    win: 'Profite, ça ne durera pas.',
-    push: 'Égalité. On remet ça ?',
-    lose: 'La maison gagne toujours.',
-    bust: 'Trop gourmand. J’adore.',
-  }[g.outcome ?? 'lose']
+  if (g.phase === 'bet' && bank < MIN_BET) return 'Plus un sou ? Signe ici, en lettres de sang.'
+  // le reste du temps, mise, partie ou résultat, le croupier continue sa conversation
+  return BANTER[banter]
 }
 
 function verdict(outcome: Outcome, stake: number, payout: number) {
