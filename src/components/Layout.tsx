@@ -1,5 +1,5 @@
 import { useRef } from 'react'
-import { Link, NavLink, Outlet, useNavigate } from 'react-router'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { Bell, LogOut, TreePine, Wrench } from 'lucide-react'
 import { AuthProvider, useAuth } from '@/components/AuthProvider'
 import { Toaster, useToast } from '@/components/Toaster'
@@ -7,6 +7,7 @@ import { Snow } from '@/components/Snow'
 import { EasterEggs } from '@/components/EasterEggs'
 import { LogoWord } from '@/components/LogoWord'
 import { HellText } from '@/components/HellText'
+import { HellTransition } from '@/components/HellTransition'
 import { useHellMode } from '@/lib/hellMode'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
@@ -22,6 +23,7 @@ export function Layout() {
 }
 
 function Shell() {
+  const isHome = useLocation().pathname === '/'
   const hell = useHellMode()
   return (
     <div
@@ -37,13 +39,18 @@ function Shell() {
       <Snow />
       <EasterEggs />
       <HellText />
+      <HellTransition />
       <Header />
-      <main className="relative z-10 mx-auto w-full max-w-5xl flex-1 px-4 pt-6 pb-20 sm:px-6">
+      <main
+        className={cn(
+          'relative z-10 mx-auto w-full max-w-5xl flex-1',
+          isHome ? 'px-4 pt-6 pb-20 sm:px-6' : 'px-3 pt-2 pb-8 sm:px-5',
+        )}
+      >
         <Outlet />
       </main>
-      <footer className="relative z-10 border-t border-white/8 px-4 py-6 text-center text-[13px] text-moon/70">
-        Fabriqué au Pôle Nord par Escape Santa Corp™. Les pères Noël cachés et les solutions ne
-        quittent jamais le serveur.
+      <footer className="relative z-10 border-t border-white/8 px-3 py-2 text-center font-mono text-xs text-moon/70">
+        Escape Santa Corp™
       </footer>
     </div>
   )
