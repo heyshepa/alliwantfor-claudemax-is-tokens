@@ -101,21 +101,42 @@ function Smoke({ style }: { style: CSSProperties }) {
   )
 }
 
+// Couleur de raccord : la fin d'un acte et le début du suivant passent par ce même aplat,
+// pour que le moment où un acte se décroche et où le suivant s'accroche ne montre aucune
+// coupure (les deux scènes sont alors toutes deux à l'écran, l'une au-dessus de l'autre).
+const SEAM = 'oklch(0.14 0.03 40)'
+
 function Act({
   span,
   label,
   children,
   bg,
+  fadeIn,
+  fadeOut,
 }: {
   span: number
   label: string
   children: ReactNode
   bg: string
+  /** l'acte sort de l'aplat de raccord sur [0, fadeIn] */
+  fadeIn?: number
+  /** l'acte se fond dans l'aplat de raccord sur [fadeOut, 1] */
+  fadeOut?: number
 }) {
+  const parts = [fadeIn ? `(1 - ${seg(0, fadeIn)})` : '', fadeOut ? seg(fadeOut, 0.97) : ''].filter(
+    Boolean,
+  )
   return (
     <section data-sc-act="pin" data-sc-span={span} aria-label={label}>
       <div className="sc-stage" style={{ background: bg }}>
         {children}
+        {parts.length > 0 && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 z-30"
+            style={{ background: SEAM, opacity: `calc(${parts.join(' + ')})` }}
+          />
+        )}
       </div>
     </section>
   )
@@ -187,8 +208,8 @@ export function ChimneyScene() {
 
           {/* fond du conduit qui remplit l'écran en fin de plongée */}
           <div
-            className="absolute inset-0 bg-[oklch(0.16_0.03_40)]"
-            style={{ opacity: seg(0.86, 0.98) }}
+            className="absolute inset-0"
+            style={{ background: SEAM, opacity: seg(0.86, 0.98) }}
           />
         </div>
 
@@ -211,7 +232,7 @@ export function ChimneyScene() {
       </Act>
 
       {/* ------------------------------------------------------- 2. le conduit */}
-      <Act span={1.7} label="Dans le conduit" bg="oklch(0.16 0.03 40)">
+      <Act span={1.7} label="Dans le conduit" bg={SEAM} fadeIn={0.1} fadeOut={0.86}>
         <div
           aria-hidden="true"
           className="absolute inset-0"
@@ -260,7 +281,7 @@ export function ChimneyScene() {
       </Act>
 
       {/* --------------------------------------------------------- 3. le salon */}
-      <Act span={2.8} label="Dans le salon" bg="oklch(0.18 0.05 40)">
+      <Act span={2.8} label="Dans le salon" bg={SEAM} fadeIn={0.07}>
         <div style={cover}>
           <img src={`${IMG}/salon.webp`} alt="" className="absolute inset-0 size-full" />
 
