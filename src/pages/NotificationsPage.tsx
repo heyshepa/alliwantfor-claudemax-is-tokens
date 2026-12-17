@@ -39,9 +39,7 @@ export function NotificationsPage() {
   return (
     <div className="mx-auto max-w-3xl animate-rise">
       <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
-        <h1 className="font-display text-5xl font-bold tracking-[-0.02em] text-white sm:text-6xl">
-          Notifications
-        </h1>
+        <h1 className="retro-title text-5xl font-black sm:text-6xl">Notifications</h1>
         <div className="flex gap-2">
           {perm === 'default' && (
             <Btn

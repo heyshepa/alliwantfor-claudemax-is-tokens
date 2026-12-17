@@ -67,22 +67,22 @@ function Header() {
 
   const link = ({ isActive }: { isActive: boolean }) =>
     cn(
-      'rounded-lg px-3 py-2 text-sm font-medium transition-colors duration-200',
+      'rounded-none border border-transparent px-2 py-2 font-mono text-xs font-bold uppercase hover:border-christmas-gold sm:px-3 sm:text-sm',
       isActive ? 'bg-white/10 text-white' : 'text-moon hover:text-white',
     )
 
   return (
     <header className="relative z-20">
-      <nav className="mx-auto flex max-w-5xl items-center gap-2 px-4 py-4 sm:px-6">
-        <div className="mr-auto flex items-center gap-2.5">
+      <nav className="mx-auto flex max-w-5xl items-center gap-1 px-2 py-4 sm:gap-2 sm:px-6">
+        <div className="mr-auto flex items-center gap-1 sm:gap-2.5">
           <button
             onClick={onStar}
             aria-label="Étoile du sapin"
-            className="group rounded-full p-1 outline-none focus-visible:ring-4 focus-visible:ring-christmas-gold/40"
+            className="group rounded-full p-0.5 outline-none focus-visible:ring-4 focus-visible:ring-christmas-gold/40 sm:p-1"
           >
             <svg
               viewBox="0 0 24 24"
-              className="size-7 drop-shadow-[0_0_10px_oklch(0.82_0.15_85/0.7)] transition-transform duration-300 ease-(--ease-back-out) group-hover:rotate-[24deg] group-active:scale-90"
+              className="size-6 drop-shadow-[0_0_10px_oklch(0.82_0.15_85/0.7)] transition-transform duration-300 ease-(--ease-back-out) group-hover:rotate-[24deg] group-active:scale-90 sm:size-7"
             >
               <path
                 d="M12 2.5l2.7 5.9 6.4.7-4.8 4.3 1.4 6.3L12 16.5l-5.7 3.2 1.4-6.3-4.8-4.3 6.4-.7z"
@@ -95,7 +95,7 @@ function Header() {
           </button>
           <Link
             to={user ? '/familles' : '/'}
-            className="font-display text-[17px] leading-none font-bold tracking-tight whitespace-nowrap text-white sm:text-xl"
+            className="font-display text-[15px] leading-none font-bold tracking-tight whitespace-nowrap text-white sm:text-xl"
           >
             <span className="hidden min-[400px]:inline">Super </span>Secret{' '}
             <span className="text-christmas-gold italic">Santa</span>
@@ -127,7 +127,7 @@ function Header() {
             </NavLink>
             <button
               onClick={logout}
-              className="rounded-lg p-2 text-moon transition-colors hover:text-white"
+              className="rounded-none border border-transparent p-2 text-moon hover:border-christmas-gold hover:text-white"
               aria-label="Se déconnecter"
               title="Se déconnecter"
             >
@@ -141,7 +141,7 @@ function Header() {
             </NavLink>
             <Link
               to="/inscription"
-              className="rounded-xl glow-red px-4 py-2 text-sm font-semibold whitespace-nowrap"
+              className="glow-red rounded-none px-2 py-2 font-mono text-xs font-bold whitespace-nowrap uppercase sm:px-4 sm:text-sm"
             >
               <span className="sm:hidden">S’inscrire</span>
               <span className="hidden sm:inline">Créer un compte</span>

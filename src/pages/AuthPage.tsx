@@ -45,7 +45,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
 
   return (
     <div className="mx-auto max-w-md animate-rise pt-6">
-      <h1 className="mb-6 font-display text-4xl font-bold tracking-tight text-white sm:text-5xl">
+      <h1 className="mb-6 retro-title text-4xl font-black sm:text-5xl">
         {isLogin ? 'Bon retour au Pôle Nord' : 'Rejoindre les lutins'}
       </h1>
       <Card>
