@@ -354,7 +354,7 @@ function Reveal({ d, reload }: { d: FamilyDetail; reload: () => void }) {
         <h2 className="font-display text-3xl font-bold tracking-tight">Ta mission de père Noël</h2>
         {mis ? (
           <>
-            <Envelope open={mis.solved} className={mis.solved ? 'mt-28 mb-2' : 'mt-4 mb-2'}>
+            <Envelope open={mis.solved} className={mis.solved ? 'mt-36 mb-2' : 'mt-4 mb-2'}>
               {mis.receiver && (
                 <>
                   <span className="text-[13px] font-medium text-ink-soft">

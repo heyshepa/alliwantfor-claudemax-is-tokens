@@ -29,7 +29,7 @@ function EnvelopeDemo() {
         onClick={() => setOpen((o) => !o)}
         aria-pressed={open}
         aria-label={open ? 'Refermer l’enveloppe d’exemple' : 'Ouvrir l’enveloppe d’exemple'}
-        className="block w-full cursor-pointer rounded-3xl pt-20 outline-none focus-visible:ring-2 focus-visible:ring-christmas-gold md:pt-32"
+        className="block w-full cursor-pointer rounded-3xl pt-28 outline-none focus-visible:ring-2 focus-visible:ring-christmas-gold md:pt-40"
       >
         <Envelope open={open} tilt className="[--env-w:300px] md:[--env-w:500px]">
           <span className="text-xs text-ink-soft md:text-sm">Tu offres un cadeau à</span>
