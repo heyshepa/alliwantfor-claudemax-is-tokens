@@ -21,6 +21,41 @@ export function setHellMode(on: boolean) {
   listeners.forEach((l) => l())
 }
 
+/**
+ * Transition plein écran (HellTransition) : elle reçoit le sens du passage, appelle apply() quand
+ * l'écran est entièrement couvert, puis end() une fois finie. Sans transition montée (ou avec
+ * « réduire les animations »), on bascule tout de suite.
+ */
+type Transition = (on: boolean, apply: () => void, end: () => void) => void
+let transition: Transition | null = null
+let busy = false
+
+export function registerHellTransition(fn: Transition) {
+  transition = fn
+  return () => {
+    if (transition === fn) transition = null
+  }
+}
+
+/** Bascule avec la transition, puis appelle after(). Ignoré si une transition est en cours. */
+export function switchHellMode(on: boolean, after?: () => void) {
+  if (busy || on === current) return
+  if (!transition) {
+    setHellMode(on)
+    after?.()
+    return
+  }
+  busy = true
+  transition(
+    on,
+    () => {
+      setHellMode(on)
+      after?.()
+    },
+    () => (busy = false),
+  )
+}
+
 export function useHellMode() {
   return useSyncExternalStore(
     (l) => {
