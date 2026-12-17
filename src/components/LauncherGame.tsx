@@ -4,7 +4,14 @@ import { useHellMode } from '@/lib/hellMode'
 
 const TARGET = { left: 370, right: 530, y: 210 }
 const GRAVITY = 500
-const RECORD_KEY = 'sss:chimney-record'
+const SANTA_RECORD_KEY = 'sss:chimney-record'
+const FOUETTARD_RECORD_KEY = 'sss:fouettard-chimney-record'
+const FOUETTARD_RADIUS = 15
+const BUMPERS = [
+  { x: 310, y: 180, r: 25 },
+  { x: 450, y: 90, r: 22 },
+  { x: 590, y: 180, r: 25 },
+] as const
 const MIN_POWER = 25
 const CHARGE_TIME = 1500
 
@@ -20,24 +27,52 @@ function randomStart(): Point {
   }
 }
 
-function step(current: Flight, dt: number): { flight: Flight; result?: Result } {
+function step(current: Flight, dt: number, hell: boolean): { flight: Flight; result?: Result } {
   const next: Flight = {
-    x: current.x + current.vx * dt,
-    y: current.y + current.vy * dt + (GRAVITY * dt * dt) / 2,
-    vx: current.vx,
-    vy: current.vy + GRAVITY * dt,
-    time: current.time + dt,
+    ...current,
     trail: [...current.trail, { x: current.x, y: current.y }].slice(-30),
   }
-  if (current.y <= TARGET.y && next.y >= TARGET.y && next.vy > 0) {
-    const crossing = (TARGET.y - current.y) / (next.y - current.y)
-    const x = current.x + (next.x - current.x) * crossing
-    if (x >= TARGET.left && x <= TARGET.right) {
-      return { flight: { ...next, x, y: TARGET.y }, result: 'hit' }
+  // Petits pas pour que le Père Fouettard ne traverse pas les obstacles entre deux images.
+  const steps = hell ? Math.ceil(dt / (1 / 120)) : 1
+  const tick = dt / steps
+  for (let i = 0; i < steps; i++) {
+    const previousX = next.x
+    const previousY = next.y
+    next.x += next.vx * tick
+    next.y += next.vy * tick + (GRAVITY * tick * tick) / 2
+    next.vy += GRAVITY * tick
+    next.time += tick
+
+    if (hell) {
+      for (const bumper of BUMPERS) {
+        const dx = next.x - bumper.x
+        const dy = next.y - bumper.y
+        const distance = Math.hypot(dx, dy)
+        const limit = bumper.r + FOUETTARD_RADIUS
+        if (distance >= limit) continue
+        const nx = distance ? dx / distance : 0
+        const ny = distance ? dy / distance : -1
+        next.x = bumper.x + nx * (limit + 0.5)
+        next.y = bumper.y + ny * (limit + 0.5)
+        const incoming = next.vx * nx + next.vy * ny
+        if (incoming < 0) {
+          next.vx = (next.vx - 2 * incoming * nx) * 0.9
+          next.vy = (next.vy - 2 * incoming * ny) * 0.9
+        }
+      }
     }
+
+    if (previousY <= TARGET.y && next.y >= TARGET.y && next.vy > 0) {
+      const crossing = (TARGET.y - previousY) / (next.y - previousY)
+      const x = previousX + (next.x - previousX) * crossing
+      const margin = hell ? FOUETTARD_RADIUS : 0
+      if (x >= TARGET.left + margin && x <= TARGET.right - margin) {
+        return { flight: { ...next, x, y: TARGET.y }, result: 'hit' }
+      }
+    }
+    if (next.y > 470 || next.x < -50 || next.x > 950 || next.time > 5)
+      return { flight: next, result: 'miss' }
   }
-  if (next.y > 470 || next.x < -50 || next.x > 950 || next.time > 5)
-    return { flight: next, result: 'miss' }
   return { flight: next }
 }
 
@@ -50,7 +85,9 @@ export function LauncherGame({ onClose }: { onClose: () => void }) {
   const [phase, setPhase] = useState<'aim' | 'flying' | Result>('aim')
   const [flight, setFlight] = useState<Flight | null>(null)
   const [streak, setStreak] = useState(0)
-  const [record, setRecord] = useState(() => Number(localStorage.getItem(RECORD_KEY) || 0))
+  const [score, setScore] = useState(0)
+  const recordKey = hell ? FOUETTARD_RECORD_KEY : SANTA_RECORD_KEY
+  const [record, setRecord] = useState(() => Number(localStorage.getItem(recordKey) || 0))
   const [shots, setShots] = useState(0)
   const raf = useRef(0)
   const chargeRaf = useRef(0)
@@ -95,18 +132,19 @@ export function LauncherGame({ onClose }: { onClose: () => void }) {
       setFlight(finalFlight)
       setPhase(result)
       if (result === 'hit') {
-        const nextStreak = streak + 1
-        setStreak(nextStreak)
-        if (nextStreak > record) {
-          setRecord(nextStreak)
-          localStorage.setItem(RECORD_KEY, String(nextStreak))
+        const nextScore = hell ? score + 1 : streak + 1
+        if (hell) setScore(nextScore)
+        else setStreak(nextScore)
+        if (nextScore > record) {
+          setRecord(nextScore)
+          localStorage.setItem(recordKey, String(nextScore))
         }
-      } else setStreak(0)
+      } else if (!hell) setStreak(0)
     }
 
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       for (let i = 0; i < 300; i++) {
-        const next = step(current, 1 / 60)
+        const next = step(current, 1 / 60, hell)
         current = next.flight
         if (next.result) {
           finish(next.result, current)
@@ -120,7 +158,7 @@ export function LauncherGame({ onClose }: { onClose: () => void }) {
     const tick = (now: number) => {
       const dt = Math.min((now - previous) / 1000, 0.04)
       previous = now
-      const next = step(current, dt)
+      const next = step(current, dt, hell)
       current = next.flight
       setFlight(current)
       if (next.result) finish(next.result, current)
@@ -239,7 +277,7 @@ export function LauncherGame({ onClose }: { onClose: () => void }) {
             viewBox="0 0 900 450"
             className="block aspect-2/1 w-full cursor-crosshair touch-none border-4 border-christmas-night bg-christmas-night"
             role="img"
-            aria-label={`${hell ? 'Le Père Fouettard' : 'Le Père Noël'} doit atterrir dans la cheminée au centre du toit`}
+            aria-label={`${hell ? 'Le Père Fouettard doit rebondir sur les obstacles et' : 'Le Père Noël doit'} atterrir dans la cheminée au centre du toit`}
             onPointerMove={(event) => {
               if (phase === 'aim' && activePointer.current === null) updateAim(event)
             }}
@@ -270,11 +308,25 @@ export function LauncherGame({ onClose }: { onClose: () => void }) {
               strokeWidth="4"
               strokeDasharray="9 5"
             />
+            {hell &&
+              BUMPERS.map((bumper) => (
+                <g key={`${bumper.x}-${bumper.y}`}>
+                  <circle
+                    cx={bumper.x}
+                    cy={bumper.y}
+                    r={bumper.r}
+                    fill="var(--color-christmas-night)"
+                    stroke="var(--color-christmas-red)"
+                    strokeWidth="6"
+                  />
+                  <circle cx={bumper.x} cy={bumper.y} r="7" fill="var(--color-christmas-gold)" />
+                </g>
+              ))}
             {phase === 'aim' && (
               <circle
                 cx={start.x}
                 cy={start.y}
-                r={charging ? 29 : 25}
+                r={hell ? (charging ? 18 : FOUETTARD_RADIUS) : charging ? 29 : 25}
                 fill={hell ? 'var(--color-christmas-red)' : 'var(--color-christmas-green)'}
                 stroke="var(--color-christmas-gold)"
                 strokeWidth="5"
@@ -348,17 +400,17 @@ export function LauncherGame({ onClose }: { onClose: () => void }) {
                       ? '/peres-noel/roles-noel/pere-fouettard/pere-fouettard-transparent.png'
                       : '/cheminee/santa-saut.webp'
                   }
-                  x="-25"
-                  y="-78"
-                  width="50"
-                  height="78"
+                  x={hell ? -18 : -25}
+                  y={hell ? -56 : -78}
+                  width={hell ? 36 : 50}
+                  height={hell ? 56 : 78}
                 />
               </g>
             </g>
           </svg>
 
           <div className="pointer-events-none absolute top-2 left-2 border-2 border-christmas-gold bg-christmas-night/90 px-2 py-1 font-mono text-[10px] font-black text-christmas-snow uppercase sm:text-sm">
-            Tir {shots} · Série {streak} · Record {record}
+            Tir {shots} · {hell ? `Score ${score}` : `Série ${streak}`} · Record {record}
           </div>
           {phase === 'aim' && (
             <div className="pointer-events-none absolute bottom-2 left-2 border-2 border-christmas-gold bg-christmas-night/90 px-2 py-1 font-mono text-[10px] font-black text-christmas-snow uppercase sm:text-sm">
