@@ -1,14 +1,23 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { createPortal } from 'react-dom'
 
-const START = { x: 120, y: 390 }
 const TARGET = { left: 398, right: 502, y: 210 }
 const GRAVITY = 500
 const RECORD_KEY = 'sss:chimney-record'
+const MIN_POWER = 25
+const CHARGE_TIME = 1500
 
 type Point = { x: number; y: number }
 type Flight = Point & { vx: number; vy: number; time: number; trail: Point[] }
 type Result = 'hit' | 'miss'
+
+function randomStart(): Point {
+  const leftSide = Math.random() < 0.5
+  return {
+    x: Math.round(leftSide ? 75 + Math.random() * 210 : 615 + Math.random() * 210),
+    y: Math.round(325 + Math.random() * 70),
+  }
+}
 
 function step(current: Flight, dt: number): { flight: Flight; result?: Result } {
   const next: Flight = {
@@ -26,19 +35,26 @@ function step(current: Flight, dt: number): { flight: Flight; result?: Result } 
       return { flight: { ...next, x, y: TARGET.y }, result: 'hit' }
     }
   }
-  if (next.y > 470 || next.x > 950 || next.time > 5) return { flight: next, result: 'miss' }
+  if (next.y > 470 || next.x < -50 || next.x > 950 || next.time > 5)
+    return { flight: next, result: 'miss' }
   return { flight: next }
 }
 
 export function LauncherGame({ onClose }: { onClose: () => void }) {
-  const [angle, setAngle] = useState(55)
-  const [power, setPower] = useState(70)
+  const [start, setStart] = useState<Point>(randomStart)
+  const [angle, setAngle] = useState(() => (start.x < 450 ? 55 : 125))
+  const [power, setPower] = useState(MIN_POWER)
+  const [charging, setCharging] = useState(false)
   const [phase, setPhase] = useState<'aim' | 'flying' | Result>('aim')
   const [flight, setFlight] = useState<Flight | null>(null)
   const [streak, setStreak] = useState(0)
   const [record, setRecord] = useState(() => Number(localStorage.getItem(RECORD_KEY) || 0))
   const [shots, setShots] = useState(0)
   const raf = useRef(0)
+  const chargeRaf = useRef(0)
+  const chargeStart = useRef<number | null>(null)
+  const activePointer = useRef<number | null>(null)
+  const aimAngle = useRef(angle)
   const closeButton = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
@@ -53,16 +69,17 @@ export function LauncherGame({ onClose }: { onClose: () => void }) {
       document.body.style.overflow = oldOverflow
       window.removeEventListener('keydown', onKey)
       cancelAnimationFrame(raf.current)
+      cancelAnimationFrame(chargeRaf.current)
     }
   }, [onClose])
 
-  const launch = () => {
+  const launch = (shotPower: number) => {
     if (phase === 'flying') return
     cancelAnimationFrame(raf.current)
-    const radians = (angle * Math.PI) / 180
-    const speed = 230 + power * 4
+    const radians = (aimAngle.current * Math.PI) / 180
+    const speed = 230 + shotPower * 4
     let current: Flight = {
-      ...START,
+      ...start,
       vx: Math.cos(radians) * speed,
       vy: -Math.sin(radians) * speed,
       time: 0,
@@ -110,7 +127,67 @@ export function LauncherGame({ onClose }: { onClose: () => void }) {
     raf.current = requestAnimationFrame(tick)
   }
 
-  const position = flight && phase !== 'aim' ? flight : START
+  const chargePower = (elapsed: number) =>
+    Math.min(100, MIN_POWER + Math.round((elapsed / CHARGE_TIME) * (100 - MIN_POWER)))
+
+  const stopCharging = () => {
+    activePointer.current = null
+    chargeStart.current = null
+    cancelAnimationFrame(chargeRaf.current)
+    setCharging(false)
+  }
+
+  const updateAim = (event: PointerEvent<SVGSVGElement>) => {
+    const point = event.currentTarget.createSVGPoint()
+    point.x = event.clientX
+    point.y = event.clientY
+    const matrix = event.currentTarget.getScreenCTM()
+    if (!matrix) return
+    const cursor = point.matrixTransform(matrix.inverse())
+    const degrees = Math.round(
+      (Math.atan2(Math.max(1, start.y - cursor.y), cursor.x - start.x) * 180) / Math.PI,
+    )
+    aimAngle.current = Math.max(10, Math.min(170, degrees))
+    setAngle(aimAngle.current)
+  }
+
+  const onPointerDown = (event: PointerEvent<SVGSVGElement>) => {
+    if (phase !== 'aim' || event.button !== 0 || activePointer.current !== null) return
+    updateAim(event)
+    event.currentTarget.setPointerCapture(event.pointerId)
+    activePointer.current = event.pointerId
+    chargeStart.current = performance.now()
+    setPower(MIN_POWER)
+    setCharging(true)
+    const tick = (now: number) => {
+      if (chargeStart.current === null) return
+      setPower(chargePower(now - chargeStart.current))
+      chargeRaf.current = requestAnimationFrame(tick)
+    }
+    chargeRaf.current = requestAnimationFrame(tick)
+  }
+
+  const onPointerUp = (event: PointerEvent<SVGSVGElement>) => {
+    if (activePointer.current !== event.pointerId || chargeStart.current === null) return
+    const shotPower = chargePower(performance.now() - chargeStart.current)
+    stopCharging()
+    setPower(shotPower)
+    if (event.currentTarget.hasPointerCapture(event.pointerId))
+      event.currentTarget.releasePointerCapture(event.pointerId)
+    launch(shotPower)
+  }
+
+  const retry = () => {
+    const next = randomStart()
+    setStart(next)
+    aimAngle.current = next.x < 450 ? 55 : 125
+    setAngle(aimAngle.current)
+    setPower(MIN_POWER)
+    setFlight(null)
+    setPhase('aim')
+  }
+
+  const position = flight && phase !== 'aim' ? flight : start
   const resultText =
     phase === 'hit'
       ? 'Dans la cheminée ! Série +1.'
@@ -118,9 +195,11 @@ export function LauncherGame({ onClose }: { onClose: () => void }) {
         ? 'Raté ! La série repart à zéro.'
         : phase === 'flying'
           ? 'En vol…'
-          : 'Vise la cheminée.'
-  const aimX = START.x + Math.cos((angle * Math.PI) / 180) * 90
-  const aimY = START.y - Math.sin((angle * Math.PI) / 180) * 90
+          : charging
+            ? 'Garde le clic enfoncé, puis relâche pour tirer !'
+            : 'Vise à la souris. Maintiens le clic pour charger.'
+  const aimX = start.x + Math.cos((angle * Math.PI) / 180) * 90
+  const aimY = start.y - Math.sin((angle * Math.PI) / 180) * 90
 
   return createPortal(
     <div
@@ -138,7 +217,7 @@ export function LauncherGame({ onClose }: { onClose: () => void }) {
             <h2 id="launcher-title" className="retro-title-card text-2xl font-black sm:text-4xl">
               Lance le Père Noël !
             </h2>
-            <p className="text-sm font-bold">Angle + puissance = cheminée.</p>
+            <p className="text-sm font-bold">Vise, maintiens le clic, relâche !</p>
           </div>
           <button
             ref={closeButton}
@@ -159,9 +238,20 @@ export function LauncherGame({ onClose }: { onClose: () => void }) {
 
         <svg
           viewBox="0 0 900 450"
-          className="block aspect-2/1 w-full border-4 border-christmas-night bg-christmas-night"
+          className="block aspect-2/1 w-full cursor-crosshair touch-none border-4 border-christmas-night bg-christmas-night"
           role="img"
           aria-label="Le Père Noël doit atterrir dans la cheminée au centre du toit"
+          onPointerMove={(event) => {
+            if (phase === 'aim' && activePointer.current === null) updateAim(event)
+          }}
+          onPointerDown={onPointerDown}
+          onPointerUp={onPointerUp}
+          onPointerCancel={(event) => {
+            if (activePointer.current === event.pointerId) stopCharging()
+          }}
+          onLostPointerCapture={(event) => {
+            if (activePointer.current === event.pointerId) stopCharging()
+          }}
         >
           <image
             href="/cheminee/toit.webp"
@@ -181,8 +271,8 @@ export function LauncherGame({ onClose }: { onClose: () => void }) {
             strokeDasharray="9 5"
           />
           <circle
-            cx={START.x}
-            cy={START.y}
+            cx={start.x}
+            cy={start.y}
             r="25"
             fill="var(--color-christmas-green)"
             stroke="var(--color-christmas-gold)"
@@ -190,8 +280,8 @@ export function LauncherGame({ onClose }: { onClose: () => void }) {
           />
           {phase !== 'flying' && (
             <line
-              x1={START.x}
-              y1={START.y}
+              x1={start.x}
+              y1={start.y}
               x2={aimX}
               y2={aimY}
               stroke="var(--color-christmas-gold)"
@@ -241,38 +331,20 @@ export function LauncherGame({ onClose }: { onClose: () => void }) {
           {resultText}
         </p>
         <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-          <label className="grid gap-1 font-mono text-sm font-bold uppercase">
-            <span>Angle : {angle}°</span>
-            <input
-              type="range"
-              min="15"
-              max="75"
-              value={angle}
-              disabled={phase === 'flying'}
-              onChange={(event) => setAngle(Number(event.target.value))}
-              className="w-full accent-christmas-red"
-            />
-          </label>
+          <span className="font-mono text-sm font-bold uppercase">Angle : {angle}°</span>
           <label className="grid gap-1 font-mono text-sm font-bold uppercase">
             <span>Puissance : {power} %</span>
-            <input
-              type="range"
-              min="25"
-              max="100"
-              value={power}
-              disabled={phase === 'flying'}
-              onChange={(event) => setPower(Number(event.target.value))}
-              className="w-full accent-christmas-red"
-            />
+            <progress value={power} max="100" className="h-5 w-full accent-christmas-red" />
           </label>
-          <button
-            type="button"
-            disabled={phase === 'flying'}
-            onClick={launch}
-            className="min-h-10 border-2 border-christmas-night bg-christmas-red px-5 font-mono font-black text-white uppercase shadow-[4px_4px_0_var(--color-christmas-gold)] disabled:opacity-50"
-          >
-            {phase === 'aim' ? 'Lancer !' : 'Retenter !'}
-          </button>
+          {(phase === 'hit' || phase === 'miss') && (
+            <button
+              type="button"
+              onClick={retry}
+              className="min-h-10 border-2 border-christmas-night bg-christmas-red px-5 font-mono font-black text-white uppercase shadow-[4px_4px_0_var(--color-christmas-gold)]"
+            >
+              Retenter !
+            </button>
+          )}
         </div>
       </section>
     </div>,
