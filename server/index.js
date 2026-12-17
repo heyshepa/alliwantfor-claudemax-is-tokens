@@ -1,6 +1,6 @@
 // API Super Secret Santa. Toute la logique sensible vit ici :
 // le résultat du tirage et les solutions d'énigmes ne sont jamais envoyés au navigateur
-// tant que l'énigme n'est pas résolue. Voir server/README.md pour la liste des routes.
+// tant que l'énigme n'est pas résolue. Voir la section API du README.md pour la liste des routes.
 import path from 'node:path'
 import fs from 'node:fs'
 import crypto from 'node:crypto'

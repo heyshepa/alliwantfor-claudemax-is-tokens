@@ -48,23 +48,18 @@ Sous Windows ou macOS, ou si `id -u` ne renvoie pas 1000 : utiliser `npm run dev
 | PR obligatoire, 0 approbation, contournement admin      | `main` est protégée sans attendre de relecture. Le contournement admin sert au correctif urgent juste avant la démo.                                                               |
 | `AGENTS.md` et `CLAUDE.md`                              | L'IA est autorisée. Sans consignes communes, chaque outil (Claude Code, Copilot, Cursor) produit son propre style.                                                                 |
 
-## Vercel : hébergement et vérification
+## Hébergement et vérification
 
-| Choix                                               | Pourquoi                                                                                                                                                                                   |
-| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Le build Vercel sert de CI                          | Vercel exécute `tsc -b && vite build` sur chaque PR et affiche un check sur GitHub, comme le ferait une GitHub Action, en plus rapide. Lint et tests ne sont pas vérifiés, volontairement. |
-| Dépôt public                                        | Le plan Vercel Hobby bloque les déploiements des commits de coéquipiers sur un dépôt privé, et GitHub Free ne protège une branche que sur un dépôt public.                                 |
-| `vercel.json` avec une réécriture vers `index.html` | Les routes n'existent que dans le navigateur. Sans cette règle, recharger une autre page que l'accueil renvoie une 404.                                                                    |
+| Choix                          | Pourquoi                                                                                                                                                                                         |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Pas de Vercel                  | L'API garde ses données dans un fichier SQLite. Sur Vercel, le disque est en lecture seule et `/tmp` est propre à chaque instance : le tirage disparaîtrait d'une requête à l'autre.             |
+| Un seul serveur Node (Railway) | `npm start` sert l'API et le front construit sur le même port, avec un volume pour garder `santa.db`. Le serveur renvoie `index.html` pour toute route inconnue, donc recharger une page marche. |
+| GitHub Action `build` comme CI | `.github/workflows/ci.yml` exécute `npm ci && npm run build` sur chaque PR et affiche un check sur GitHub. Lint et tests ne sont pas vérifiés, volontairement.                                   |
+| Dépôt public                   | GitHub Free ne protège une branche que sur un dépôt public.                                                                                                                                      |
 
 ## Reste à configurer
 
-### Vercel (une fois)
-
-1. vercel.com/signup, plan Hobby, « Continue with GitHub »
-2. Add New… > Project. Si le dépôt n'apparaît pas : Adjust GitHub App Permissions > Only select repositories > ce dépôt
-3. Import, garder les réglages Vite détectés, Deploy
-
-### Ruleset sur `main` (après le premier déploiement Vercel)
+### Ruleset sur `main` (après la première exécution de la CI)
 
 Settings > Rules > Rulesets > New branch ruleset :
 
@@ -73,7 +68,7 @@ Settings > Rules > Rulesets > New branch ruleset :
 - Target branches : Include default branch
 - Restrict deletions
 - Require a pull request before merging : 0 approbation, méthode de merge autorisée : Squash
-- Require status checks to pass : ajouter le check `Vercel` (il n'apparaît qu'après un premier déploiement)
+- Require status checks to pass : ajouter le check `build` (il n'apparaît qu'après une première exécution de la CI)
 - Block force pushes
 
 Settings > General > Pull Requests : décocher « Allow merge commits » et « Allow rebase merging »,
