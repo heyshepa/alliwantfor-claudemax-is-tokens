@@ -563,12 +563,10 @@ app.post(
     if (asg.solved_at) return res.json({ correct: true, ...questState(asg, riddle) })
     const wait = questState(asg, riddle).wait_seconds
     if (wait > 0)
-      return res
-        .status(429)
-        .json({
-          error: `Les rennes reprennent leur souffle… réessaie dans ${wait} s.`,
-          wait_seconds: wait,
-        })
+      return res.status(429).json({
+        error: `Les rennes reprennent leur souffle… réessaie dans ${wait} s.`,
+        wait_seconds: wait,
+      })
     const correct = check(riddle, req.body)
     if (correct) {
       db.prepare(

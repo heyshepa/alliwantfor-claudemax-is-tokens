@@ -47,36 +47,36 @@ async function api<T>(method: string, url: string, body?: unknown): Promise<T> {
 
 ### Compte
 
-| Méthode | Route                | Corps / réponse                                                   |
-| ------- | -------------------- | ----------------------------------------------------------------- |
-| POST    | `/api/auth/register` | `{ name, email, password }` → `{ user }`                          |
-| POST    | `/api/auth/login`    | `{ email, password }` → `{ user }`                                |
-| POST    | `/api/auth/logout`   | → `{ ok }`                                                        |
+| Méthode | Route                | Corps / réponse                                                  |
+| ------- | -------------------- | ---------------------------------------------------------------- |
+| POST    | `/api/auth/register` | `{ name, email, password }` → `{ user }`                         |
+| POST    | `/api/auth/login`    | `{ email, password }` → `{ user }`                               |
+| POST    | `/api/auth/logout`   | → `{ ok }`                                                       |
 | GET     | `/api/me`            | → `{ user: { id, name, email, is_superadmin } \| null, unread }` |
 
 ### Référentiels
 
-| Méthode | Route               | Réponse                                                                     |
-| ------- | ------------------- | --------------------------------------------------------------------------- |
-| GET     | `/api/interests`    | `[{ id, label, emoji }]` (jardinage, lecture, voyage…)                      |
+| Méthode | Route               | Réponse                                                                      |
+| ------- | ------------------- | ---------------------------------------------------------------------------- |
+| GET     | `/api/interests`    | `[{ id, label, emoji }]` (jardinage, lecture, voyage…)                       |
 | GET     | `/api/riddle-types` | `[{ key, label, icon, pitch, templates }]` : les 6 formes d'énigmes + trames |
 
 ### Familles
 
-| Méthode | Route                              | Corps → réponse                                                       |
-| ------- | ---------------------------------- | --------------------------------------------------------------------- |
-| GET     | `/api/families`                    | → `{ families: [...], archives: [...] }` (archives = fêtes passées)   |
-| POST    | `/api/families`                    | `{ name, event_label?, event_date: 'AAAA-MM-JJ', budget? }` → `{ id }` |
-| GET     | `/api/invite/:code`                | aperçu avant de rejoindre → `{ id, name, event_date, already_member… }` |
-| POST    | `/api/invite/:code/join`           | → `{ id }`                                                            |
-| GET     | `/api/families/:id`                | tout ce que l'utilisateur a le droit de voir (voir ci-dessous)        |
-| PUT     | `/api/families/:id/profile`        | `{ interests: number[], wish_note, exclusions: memberId[] }`          |
-| PUT     | `/api/families/:id/my-riddle`      | `{ type, title, hint?, ...champs du type }` (voir plus bas)           |
-| GET     | `/api/families/:id/quest`          | l'énigme de mon père Noël (après tirage)                              |
-| POST    | `/api/families/:id/quest/answer`   | `{ answer }` ou `{ choice: index }` pour le quiz → `{ correct, ... }` |
-| POST    | `/api/families/:id/gift-ready`     | `{ ready: boolean }` (le destinataire est prévenu, anonymement)       |
-| POST    | `/api/families/:id/leave`          | quitter (avant tirage)                                                |
-| GET     | `/api/families/:id/calendar.ics`   | fichier agenda de l'événement (lien `<a href download>`)              |
+| Méthode | Route                            | Corps → réponse                                                         |
+| ------- | -------------------------------- | ----------------------------------------------------------------------- |
+| GET     | `/api/families`                  | → `{ families: [...], archives: [...] }` (archives = fêtes passées)     |
+| POST    | `/api/families`                  | `{ name, event_label?, event_date: 'AAAA-MM-JJ', budget? }` → `{ id }`  |
+| GET     | `/api/invite/:code`              | aperçu avant de rejoindre → `{ id, name, event_date, already_member… }` |
+| POST    | `/api/invite/:code/join`         | → `{ id }`                                                              |
+| GET     | `/api/families/:id`              | tout ce que l'utilisateur a le droit de voir (voir ci-dessous)          |
+| PUT     | `/api/families/:id/profile`      | `{ interests: number[], wish_note, exclusions: memberId[] }`            |
+| PUT     | `/api/families/:id/my-riddle`    | `{ type, title, hint?, ...champs du type }` (voir plus bas)             |
+| GET     | `/api/families/:id/quest`        | l'énigme de mon père Noël (après tirage)                                |
+| POST    | `/api/families/:id/quest/answer` | `{ answer }` ou `{ choice: index }` pour le quiz → `{ correct, ... }`   |
+| POST    | `/api/families/:id/gift-ready`   | `{ ready: boolean }` (le destinataire est prévenu, anonymement)         |
+| POST    | `/api/families/:id/leave`        | quitter (avant tirage)                                                  |
+| GET     | `/api/families/:id/calendar.ics` | fichier agenda de l'événement (lien `<a href download>`)                |
 
 `GET /api/families/:id` renvoie :
 
@@ -107,36 +107,36 @@ async function api<T>(method: string, url: string, body?: unknown): Promise<T> {
 
 ### Les 6 formes d'énigmes (`type` et champs à envoyer à `PUT /my-riddle`)
 
-| `type`              | Nom                       | Champs envoyés                                        | `public` reçu par le joueur          |
-| ------------------- | ------------------------- | ----------------------------------------------------- | ------------------------------------ |
-| `coin_du_feu`       | La Veillée au coin du feu | `question`, `answer`                                  | `{ question }`                       |
+| `type`              | Nom                       | Champs envoyés                                               | `public` reçu par le joueur         |
+| ------------------- | ------------------------- | ------------------------------------------------------------ | ----------------------------------- |
+| `coin_du_feu`       | La Veillée au coin du feu | `question`, `answer`                                         | `{ question }`                      |
 | `quiz_traineau`     | Le Quiz du Traîneau       | `question`, `opt1`…`opt4` (opt4 facultatif), `correct` (1-4) | `{ question, options }` (mélangées) |
-| `lettres_givrees`   | Les Lettres givrées       | `word`, `clue?`                                       | `{ letters, clue, length }`          |
-| `parchemin_chiffre` | Le Parchemin chiffré      | `message`, `shift` (1-25), `clue`                     | `{ cipher, clue }`                   |
-| `rebus_flocons`     | Le Rébus en flocons       | `rebus`, `answer`, `clue?`                            | `{ rebus, clue }`                    |
-| `coffre_a_jouets`   | Le Coffre à jouets        | `clue1`…`clue5` (3 minimum), `code` (un chiffre/indice) | `{ clues, digits }`                |
+| `lettres_givrees`   | Les Lettres givrées       | `word`, `clue?`                                              | `{ letters, clue, length }`         |
+| `parchemin_chiffre` | Le Parchemin chiffré      | `message`, `shift` (1-25), `clue`                            | `{ cipher, clue }`                  |
+| `rebus_flocons`     | Le Rébus en flocons       | `rebus`, `answer`, `clue?`                                   | `{ rebus, clue }`                   |
+| `coffre_a_jouets`   | Le Coffre à jouets        | `clue1`…`clue5` (3 minimum), `code` (un chiffre/indice)      | `{ clues, digits }`                 |
 
 Réponses comparées sans majuscules, accents, espaces ni ponctuation.
 
 ### Administration d'une famille (admin de la famille)
 
-| Méthode | Route                                    | Rôle                                                                    |
-| ------- | ---------------------------------------- | ----------------------------------------------------------------------- |
-| PUT     | `/api/families/:id`                      | `{ name?, event_label?, event_date?, budget? }`                         |
-| DELETE  | `/api/families/:id`                      | supprimer la famille                                                    |
-| DELETE  | `/api/families/:id/members/:memberId`    | retirer un membre (avant tirage)                                        |
-| POST    | `/api/families/:id/draw`                 | lancer le tirage (≥ 3 membres, toutes les énigmes écrites, refus respectés) |
-| POST    | `/api/families/:id/reset-draw`           | annuler le tirage                                                       |
-| POST    | `/api/families/:id/remind`               | relancer les retardataires (notification + e-mail) → `{ reminded }`    |
-| POST    | `/api/families/:id/kindness/:memberId`   | « appel à la bienveillance » aux personnes qui refusent ce membre, sans que l'admin sache qui → `{ sent }` |
-| POST    | `/api/archives/:id/relaunch`             | `{ event_date }` : relancer une fête passée avec les mêmes membres → `{ id }` |
+| Méthode | Route                                  | Rôle                                                                                                       |
+| ------- | -------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| PUT     | `/api/families/:id`                    | `{ name?, event_label?, event_date?, budget? }`                                                            |
+| DELETE  | `/api/families/:id`                    | supprimer la famille                                                                                       |
+| DELETE  | `/api/families/:id/members/:memberId`  | retirer un membre (avant tirage)                                                                           |
+| POST    | `/api/families/:id/draw`               | lancer le tirage (≥ 3 membres, toutes les énigmes écrites, refus respectés)                                |
+| POST    | `/api/families/:id/reset-draw`         | annuler le tirage                                                                                          |
+| POST    | `/api/families/:id/remind`             | relancer les retardataires (notification + e-mail) → `{ reminded }`                                        |
+| POST    | `/api/families/:id/kindness/:memberId` | « appel à la bienveillance » aux personnes qui refusent ce membre, sans que l'admin sache qui → `{ sent }` |
+| POST    | `/api/archives/:id/relaunch`           | `{ event_date }` : relancer une fête passée avec les mêmes membres → `{ id }`                              |
 
 ### Notifications
 
-| Méthode | Route                     | Réponse                                         |
-| ------- | ------------------------- | ----------------------------------------------- |
-| GET     | `/api/notifications`      | `[{ id, message, link, is_read, created_at }]`  |
-| POST    | `/api/notifications/read` | tout marquer comme lu                           |
+| Méthode | Route                     | Réponse                                        |
+| ------- | ------------------------- | ---------------------------------------------- |
+| GET     | `/api/notifications`      | `[{ id, message, link, is_read, created_at }]` |
+| POST    | `/api/notifications/read` | tout marquer comme lu                          |
 
 Pour une cloche : interroger `GET /api/me` (champ `unread`) toutes les 30 s ; on peut afficher
 une notification navigateur (`new Notification(...)`) quand le compteur augmente.

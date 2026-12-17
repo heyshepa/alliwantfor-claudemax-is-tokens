@@ -45,7 +45,7 @@ const riddles = [
   ],
   [
     'quiz_traineau',
-    'Le quiz de Mamie',
+    'Le quiz de la cuisine',
     {
       question: 'Quel gâteau Mamie rate-t-elle chaque année ?',
       opt1: 'La bûche',
@@ -74,13 +74,13 @@ const riddles = [
   ],
   [
     'rebus_flocons',
-    'Le rébus de Hugo',
+    'Le rébus du dessert',
     { rebus: '🪵 + 🎄', answer: 'buche', clue: 'Indispensable à la fin du repas.' },
     'Ça se mange.',
   ],
   [
     'coffre_a_jouets',
-    'Le coffre de Bernard',
+    'Le coffre du salon',
     {
       clue1: 'Le nombre de chats de Mamie.',
       clue2: 'Le nombre de petits-enfants.',
